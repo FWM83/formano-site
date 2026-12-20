@@ -88,6 +88,8 @@
   .stage.shown { opacity: 1; }
   .stage:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 8px; border-radius: 16px; }
   .tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+  .pieces { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .defs { position: absolute; width: 0; height: 0; }
   .m { position: absolute; transform-origin: 0 0; transform-style: preserve-3d; transition: transform 1s var(--morph); }
   .m > * { position: absolute; }
   .m-stem { left: calc(31/120*100%); top: calc(39/120*100%); width: calc(16/120*100%); height: calc(58/120*100%); }
@@ -370,10 +372,13 @@
         <span class="lbl lb c" style="left:31.7%;top:76.5%">Pilot</span>
         <span class="lbl lb c" style="left:49.2%;top:76.5%">Train</span>
         <span class="lbl lb c blue" style="left:67.5%;top:76.5%">Scale</span>
+        <div class="pieces">
         <div class="m m-stem"><div class="stem"></div><div class="shade" id="shade"></div></div>
         <div class="m m-tab"><div class="tab" id="tab"></div><div class="tabline" id="tabline"></div></div>
         <div class="m m-arm"><div class="arm" id="arm"></div><div class="crease" id="crease"></div></div>
         <div class="m m-eye"><div class="eye"></div></div>
+        </div>
+        <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="goo" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur id="gooBlur" in="SourceGraphic" stdDeviation="0" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>
       </div>
     </div>
   </div>
@@ -606,6 +611,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/app.js?v=7d92a438" defer></script>
+<script src="/app.js?v=94b80e1f" defer></script>
 </body>
 </html>

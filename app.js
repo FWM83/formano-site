@@ -48,6 +48,21 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
       : 'transform 1s var(--morph), opacity .3s var(--ease)';
     pieces.eye.style.opacity = f === 'visor' ? 1 : 0;
     stage.setAttribute('aria-label', LABEL[f]);
+    if (mode !== 'intro' && prev !== f) liquid();
+  }
+  // liquid transition: while the pieces move they melt into each other (an SVG goo filter that swells and fades), then end crisp
+  const pieceWrap = tilt.querySelector('.pieces'), gooBlur = document.getElementById('gooBlur'); let gooRaf = 0;
+  function liquid() {
+    if (reduce || !pieceWrap || !gooBlur) return;
+    cancelAnimationFrame(gooRaf);
+    const start = performance.now(), u = stage.clientWidth / 120;
+    const step = now => {
+      const p = Math.min(1, (now - start) / 1200), s = 2.8 * u * Math.sin(Math.PI * p);
+      if (p < 1 && s > .15) { gooBlur.setAttribute('stdDeviation', s.toFixed(2)); pieceWrap.style.filter = 'url(#goo)'; gooRaf = requestAnimationFrame(step); }
+      else if (p < 1) { pieceWrap.style.filter = ''; gooRaf = requestAnimationFrame(step); }
+      else pieceWrap.style.filter = '';
+    };
+    gooRaf = requestAnimationFrame(step);
   }
   // after the fold-in, play the shapes once (F -> agent -> bar chart -> F), then hand control to the visitor
   let tour = [];
