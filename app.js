@@ -178,6 +178,10 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 1800); };
   const copyMail = async () => { try { await navigator.clipboard.writeText('matthew@formano.ai'); toast('Email copied'); } catch { location.href = 'mailto:matthew@formano.ai'; } };
   document.getElementById('copyMail').addEventListener('click', copyMail);
+  // email links: always copy the address too, so something useful happens even when no mail app is set up
+  document.querySelectorAll('a[href^="mailto:"]').forEach(a => a.addEventListener('click', () => {
+    navigator.clipboard?.writeText('matthew@formano.ai').then(() => toast('Email address copied · opening your mail app'), () => {});
+  }));
 
   /* ---------- command palette ---------- */
   const cmd = document.getElementById('cmd'), input = document.getElementById('cmdInput'), list = document.getElementById('cmdList');
