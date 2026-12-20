@@ -144,6 +144,9 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const KIT = {
     claude: ['AI assistants and models', 'Claude', 'My primary model for analysis, writing and planning, configured with tools, connectors, skills and persistent memory.', ['Daily', 'Analysis', 'Tool use']],
     chatgpt: ['AI assistants and models', 'ChatGPT', 'Used alongside Claude; I evaluate models side by side on the same task and pick the stronger one for the job.', ['Model comparison']],
+    gemini: ['AI assistants and models', 'Gemini', "Google's models, part of how I compare models: the same task run across assistants, keeping the result that holds up best.", ['Model comparison']],
+    grok: ['AI assistants and models', 'Grok', "xAI's model, part of the same side-by-side comparisons I run across assistants.", ['Model comparison']],
+    local: ['AI assistants and models', 'Local LLMs', 'Open models running on my own machine, for private work that stays local and as another point of comparison against hosted models.', ['Local', 'Private']],
     copilot: ['AI assistants and models', 'Microsoft Copilot', 'AI inside the Microsoft 365 tools most firms already run on: Excel, Outlook, Teams and Word.', ['Microsoft 365', 'Enterprise']],
     studio: ['AI assistants and models', 'Copilot Studio', "Microsoft's builder for custom agents. I design agents in it around real audit work, with guardrails and human review.", ['Agents', 'Low-code']],
     cc: ['Building with AI', 'Claude Code', 'My primary environment for agentic development: I scope the work, direct the agent across files and tools, and review and test every change.', ['Daily', 'Agents', 'Review']],
@@ -153,6 +156,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     mcp: ['Building with AI', 'MCP servers', 'I configure and connect Model Context Protocol servers so models can act on real systems: mail, calendars, cloud storage, browsers, databases, design tools, project trackers and internal services.', ['Integration', 'Tool use', 'Permissions']],
     api: ['Building with AI', 'REST APIs', 'I integrate model APIs and third-party REST services into scripts and tools, handling authentication, pagination, rate limits and retries.', ['Integration', 'Auth', 'Rate limits']],
     cli: ['Building with AI', 'Command line', 'Much of my work runs from the terminal: PowerShell and Bash, Python scripts, scheduled tasks and agent CLIs, so automation is repeatable rather than manual.', ['PowerShell', 'Bash', 'Python']],
+    obsidian: ['Building with AI', 'Obsidian', 'The shared knowledge base behind my agents: one vault of project notes, decisions and session logs that every agent reads before it starts and updates when it finishes.', ['Agent memory', 'Knowledge base']],
     gh: ['Building with AI', 'GitHub', 'Version control and deployment through the GitHub CLI, including repositories, Pages hosting and custom domains.', ['Git', 'GitHub CLI', 'Pages']],
     pbi: ['Reporting and analysis', 'Power BI', 'Working proficiency: building dashboards and reports that answer one question per view and highlight the number that matters.', ['Dashboards', 'Working proficiency']],
     tableau: ['Reporting and analysis', 'Tableau', 'Working proficiency: interactive visuals for exploring data and presenting findings.', ['Visualization', 'Working proficiency']],
