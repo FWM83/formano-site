@@ -42,7 +42,7 @@
   nav { position: sticky; top: 0; z-index: 30; background: rgba(11,13,20,.78); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   nav .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; letter-spacing: -0.01em; }
-  .brand svg { width: 28px; height: 28px; }
+  .brand svg, .brand img { width: 28px; height: 28px; display: block; }
   .brand span { color: var(--text-3); font-weight: 400; }
   .links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--text-2); }
   .links a:not(.btn) { transition: color .15s var(--ease); }
@@ -328,7 +328,7 @@
 <nav aria-label="Main">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="formano, home">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#1A1E28"/><g transform="translate(60 60) scale(.78) translate(-63 -61)"><polygon points="34,40 50,40 50,98 34,98" fill="#EEF0F5"/><polygon points="50,58 78,58 71,72 50,72" fill="#EEF0F5"/><polygon points="34,24 92,24 84,40 34,40" fill="#2F55E0"/></g></svg>
+      <picture><source srcset="/logo.png" media="(prefers-reduced-motion: reduce)"><img src="/logo-nav.gif" width="28" height="28" alt=""></picture>
       formano
     </a>
     <div class="links">
