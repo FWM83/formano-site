@@ -25,7 +25,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const STAGGER = { stem: 0, tab: 60, arm: 110, eye: 110 };
   const ORDER = ['mark', 'visor', 'bars'];
   const LABEL = { mark: 'Formano mark. Click to reshape it into an AI agent.', visor: 'The mark as an AI agent. Click to reshape it into a bar chart.', bars: 'The mark as a bar chart. Click to fold it back into the F.' };
-  let form = 'mark', a = reduce ? 0 : 1, mode = reduce ? 'live' : 'intro', raf = 0, t0 = 0;
+  let form = 'mark', a = 0, mode = reduce ? 'live' : 'intro', raf = 0, t0 = 0;
   function setForm(f) {
     const prev = form, agent = f === 'visor' || prev === 'visor';
     form = f; tilt.dataset.form = f;
@@ -52,8 +52,9 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     if (mode !== 'intro' && f === 'visor' && prev !== f) { look.glance = performance.now() + 3000; wake(); }
   }
   // the agent's eyes follow the cursor inside the visor glass, and glance around on their own when the cursor is still or on touch screens
-  const look = { x: 0, y: 0, tx: 0, ty: 0, last: -1e9, glance: 0, raf: 0 };
-  const GLANCES = [[0, 0], [-6, -1.5], [6, -1.5], [-4.5, 2.5], [5, 2], [0, 0], [-6.5, 0], [6.5, 0]];
+  const look = { x: 0, y: 0, tx: 0, ty: 0, last: -1e9, glance: 0, raf: 0, seed: Math.random() * 100 };
+  // idle wander: slow overlapping waves, so the gaze drifts and lingers like it is curiously looking around
+  const wander = t => [4.6 * (.62 * Math.sin(t * .31) + .38 * Math.sin(t * .67 + 1.3)), 2.1 * (.6 * Math.sin(t * .23 + 2.1) + .4 * Math.sin(t * .59 + .4))];
   function wake() { if (!look.raf && !reduce) look.raf = requestAnimationFrame(lookStep); }
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
@@ -66,11 +67,10 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   function lookStep(now) {
     const active = form === 'visor' && mode === 'live' && !document.hidden;
     if (!active) { look.tx = look.ty = 0; }
-    else if (now - look.last > 2500 && now > look.glance) {
-      [look.tx, look.ty] = GLANCES[Math.floor(Math.random() * GLANCES.length)];
-      look.glance = now + 1300 + Math.random() * 1700;
-    }
-    look.x += (look.tx - look.x) * .16; look.y += (look.ty - look.y) * .16;
+    const idle = active && now - look.last > 2500 && now > look.glance;
+    if (idle) [look.tx, look.ty] = wander(now / 1000 + look.seed);
+    const k = idle ? .045 : .12;   // wandering eases in gently; following the cursor stays responsive
+    look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
     if (!active && Math.abs(look.x) < .03 && Math.abs(look.y) < .03) {
       look.x = look.y = 0; pieces.arm.style.translate = pieces.eye.style.translate = ''; look.raf = 0; return;
     }
@@ -115,13 +115,23 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     const k = clamp(1 - a * 3, 0, 1);
     shade.style.opacity = k; crease.style.opacity = k; tabline.style.opacity = clamp(1 - t * 2, 0, 1);
   }
+  const INFLOW = [['stem', -3, 14], ['tab', 16, 6], ['arm', -10, -12]];   // where each piece starts before flowing in (1/120 units)
+  // intro: the F liquefies into view - soft blobs that flow together and sharpen into the mark - then the tour starts
   function loop(now) {
     if (!t0) t0 = now;
-    const p = clamp((now - t0 - 900) / 1700, 0, 1);
-    a = 1 - ease(p); draw();
-    if (p >= 1) { mode = 'live'; a = 0; draw(); raf = 0; goLive(); playTour(); } else raf = requestAnimationFrame(loop);
+    const p = clamp((now - t0 - 400) / 1700, 0, 1), e = 1 - Math.pow(1 - p, 3), s = (1 - e) * 9 * stage.clientWidth / 120;
+    pieceWrap.style.opacity = clamp(p * 3, 0, 1).toFixed(3);
+    pieceWrap.style.scale = (0.93 + 0.07 * e).toFixed(4);
+    const u = stage.clientWidth / 120, drift = 1 - e;
+    for (const [k, dx, dy] of INFLOW) pieces[k].style.translate = `${(dx * drift * u).toFixed(2)}px ${(dy * drift * u).toFixed(2)}px`;
+    if (s > .15) { gooBlur.setAttribute('stdDeviation', s.toFixed(2)); pieceWrap.style.filter = 'url(#goo)'; } else pieceWrap.style.filter = '';
+    if (p >= 1) {
+      pieceWrap.style.opacity = pieceWrap.style.scale = pieceWrap.style.filter = '';
+      for (const [k] of INFLOW) pieces[k].style.translate = '';
+      mode = 'live'; raf = 0; goLive(); playTour();
+    } else raf = requestAnimationFrame(loop);
   }
-  // once the fold-in is done, hand colour to setForm (draw() no longer runs) and enable the agent's transitions
+  // once the intro is done, hand colour to setForm (draw() no longer runs) and enable the agent's transitions
   const goLive = () => { arm.style.background = ''; arm.style.filter = ''; tab.style.filter = ''; stage.classList.add('live'); setForm(form); };
   setForm('mark'); draw();
   if (reduce) goLive();
