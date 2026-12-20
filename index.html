@@ -93,6 +93,8 @@
   .m-stem { left: calc(31/120*100%); top: calc(39/120*100%); width: calc(16/120*100%); height: calc(58/120*100%); }
   .m-tab  { left: calc(47/120*100%); top: calc(57/120*100%); width: calc(28/120*100%); height: calc(14/120*100%); }
   .m-arm  { left: calc(31/120*100%); top: calc(23/120*100%); width: calc(58/120*100%); height: calc(16/120*100%); }
+  .m-eye  { left: calc(63/120*100%); top: calc(23/120*100%); width: calc(26/120*100%); height: calc(16/120*100%); opacity: 0; }
+  .eye { inset: 0; background: var(--blue); clip-path: polygon(0 0, 100% 0, 69.231% 100%, 0 100%); }
   .stem { inset: 0; background: var(--paper); }
   .shade { left: 0; top: 0; width: 100%; height: calc(5/58*100%); background: #8F98AB; clip-path: polygon(0 0, 100% 0, 100% 100%); }
   .tab { inset: 0; background: var(--paper); clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%); transform-origin: 0 50%; }
@@ -100,6 +102,23 @@
   .arm { inset: 0; background: var(--blue); clip-path: polygon(0 0, 100% 0, calc(100% - 100%*8/58) 100%, 0 100%); transform-origin: calc(8/58*100%) 50%; }
   .crease { left: 0; top: 0; width: calc(16/58*100%); height: 100%; background: linear-gradient(to top right, transparent calc(50% - .6px), rgba(0,0,0,.35) 50%, transparent calc(50% + .6px)); }
   .shade, .crease, .tabline { transition: opacity .4s var(--ease); }
+  /* agent form: after the intro, the strips can round off and recolour into a visor with two eyes */
+  .stage.live .stem, .stage.live .tab, .stage.live .arm, .stage.live .eye {
+    transition: border-radius 1s var(--morph), clip-path 1s var(--morph), background-color .8s var(--ease); }
+  .tilt[data-form="visor"] { animation: sway 1s var(--morph); }
+  .tilt[data-form="visor"] .arm { animation: blinkL 2.8s both; }
+  .tilt[data-form="visor"] .eye { animation: blinkR 2.8s both; }
+  @keyframes sway { 50% { rotate: -2.2deg; } }
+  @keyframes blinkL {
+    0%, 44.64% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    48.93% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    54.82%, 100% { scale: 1 1; translate: 0 0; } }
+  @keyframes blinkR {
+    0%, 44.64% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    48.93% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    54.82%, 73.21% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    80.71%, 89.29% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    99.46%, 100% { scale: 1 1; translate: 0 0; } }
   .tilt:not([data-form="mark"]) .shade, .tilt:not([data-form="mark"]) .crease, .tilt:not([data-form="mark"]) .tabline { opacity: 0 !important; }
   .axis { position: absolute; left: 14%; right: 14%; top: calc(89/120*100%); height: 1px; background: var(--line-2); opacity: 0; transition: opacity .6s var(--ease); }
   .tilt[data-form="bars"] .axis { opacity: 1; }
@@ -270,7 +289,8 @@
   @media (prefers-reduced-motion: reduce) {
     .js .reveal:not(.seen) { opacity: 1; transform: none; }
     .caret, .marquee ul, .pulse { animation: none; }
-    .stage, .m, .reveal { transition: none; }
+    .stage, .m, .reveal, .stage.live .stem, .stage.live .tab, .stage.live .arm, .stage.live .eye { transition: none; }
+    .tilt, .tilt * { animation: none !important; }
     dialog.cmd[open] { animation: none; }
   }
 
@@ -339,7 +359,7 @@
         <div><b class="mono">MAcc</b><span>University of Denver</span></div>
       </div>
     </div>
-    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Formano mark. Click to reshape it into a bar chart.">
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Formano mark. Click to reshape it into an AI agent.">
       <div class="tilt" id="tilt" data-form="mark">
         <div class="floor"></div>
         <div class="axis"></div>
@@ -354,6 +374,7 @@
         <div class="m m-stem"><div class="stem"></div><div class="shade" id="shade"></div></div>
         <div class="m m-tab"><div class="tab" id="tab"></div><div class="tabline" id="tabline"></div></div>
         <div class="m m-arm"><div class="arm" id="arm"></div><div class="crease" id="crease"></div></div>
+        <div class="m m-eye"><div class="eye"></div></div>
       </div>
     </div>
   </div>
