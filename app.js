@@ -1,0 +1,196 @@
+// formano.ai interactions
+if (window.top !== window.self) { window.top.location = window.location.href; }
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  document.querySelectorAll('#modKey, .modk').forEach(k => k.textContent = isMac ? '⌘' : 'Ctrl');
+
+  /* ---------- the mark ---------- */
+  const stage = document.getElementById('stage'), tilt = document.getElementById('tilt'), hero = document.querySelector('.hero');
+  const arm = document.getElementById('arm'), tab = document.getElementById('tab'), tabline = document.getElementById('tabline');
+  const shade = document.getElementById('shade'), crease = document.getElementById('crease');
+  const pieces = { stem: tilt.querySelector('.m-stem'), tab: tilt.querySelector('.m-tab'), arm: tilt.querySelector('.m-arm') };
+  const FORMS = {
+    mark: { stem: [0, 0, 0, 1, 1], tab: [0, 0, 0, 1, 1], arm: [0, 0, 0, 1, 1] },
+    bars: { stem: [20, 9.4, 0, 1, .7], tab: [-16, 32, -90, 1, 1], arm: [42, 66, -90, 1, 1] },
+    plan: { stem: [47, -9, 90, 1, 1], tab: [5, -5, 0, 1, 1], arm: [9, 49, 0, 1, 1] },
+  };
+  const ORDER = ['mark', 'bars', 'plan'];
+  const LABEL = { mark: 'Formano mark. Click to reshape it into a bar chart.', bars: 'The mark as a bar chart. Click to reshape it into a rollout plan.', plan: 'The mark as a rollout plan. Click to fold it back into the F.' };
+  let form = 'mark', a = reduce ? 0 : 1, mode = reduce ? 'live' : 'intro', raf = 0, t0 = 0;
+  function setForm(f) {
+    form = f; tilt.dataset.form = f;
+    const u = stage.clientWidth / 120;
+    for (const k in pieces) {
+      const [tx, ty, r, sx, sy] = FORMS[f][k];
+      pieces[k].style.transform = `translate(${(tx * u).toFixed(2)}px, ${(ty * u).toFixed(2)}px) rotate(${r}deg) scale(${sx}, ${sy})`;
+    }
+    stage.setAttribute('aria-label', LABEL[f]);
+  }
+  // after the fold-in, play the shapes once (F -> bar chart -> rollout plan -> F), then hand control to the visitor
+  let tour = [];
+  const stopTour = () => { tour.forEach(clearTimeout); tour = []; };
+  const playTour = () => {
+    if (reduce) return;
+    [['bars', 1100], ['plan', 3300], ['mark', 5500]].forEach(([f, ms]) => tour.push(setTimeout(() => setForm(f), ms)));
+  };
+  const reshape = () => { if (mode === 'intro') return; stopTour(); setForm(ORDER[(ORDER.indexOf(form) + 1) % ORDER.length]); };
+  stage.addEventListener('click', reshape);
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reshape(); } });
+  addEventListener('resize', () => setForm(form));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function draw() {
+    const th = a * 180;
+    arm.style.transform = `rotate3d(1, -1, 0, ${th.toFixed(2)}deg)`;
+    arm.style.background = th < 90 ? '#2F55E0' : '#EEF0F5';
+    arm.style.filter = `brightness(${(0.7 + 0.3 * Math.abs(Math.cos(th * Math.PI / 180))).toFixed(3)})`;
+    const t = clamp(a * 1.7, 0, 1);
+    tab.style.transform = `rotateY(${(t * 92).toFixed(2)}deg)`;
+    tab.style.filter = `brightness(${(1 - t * 0.35).toFixed(3)})`;
+    const k = clamp(1 - a * 3, 0, 1);
+    shade.style.opacity = k; crease.style.opacity = k; tabline.style.opacity = clamp(1 - t * 2, 0, 1);
+  }
+  function loop(now) {
+    if (!t0) t0 = now;
+    const p = clamp((now - t0 - 900) / 1700, 0, 1);
+    a = 1 - ease(p); draw();
+    if (p >= 1) { mode = 'live'; a = 0; draw(); raf = 0; playTour(); } else raf = requestAnimationFrame(loop);
+  }
+  setForm('mark'); draw();
+  requestAnimationFrame(() => stage.classList.add('shown'));
+  if (!reduce) raf = requestAnimationFrame(loop);
+
+  /* ---------- hero data field ---------- */
+  const cv = document.getElementById('field'), cx = cv.getContext('2d');
+  let W = 0, H = 0, mx = -9999, my = -9999, heroVisible = true, fRaf = 0;
+  const GAP = 28;
+  function size() { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function paint(time) {
+    cx.clearRect(0, 0, W, H);
+    const tt = (time || 0) / 1000;
+    for (let y = GAP / 2; y < H; y += GAP) for (let x = GAP / 2; x < W; x += GAP) {
+      const dx = x - mx, dy = y - my, d = Math.sqrt(dx * dx + dy * dy), near = Math.max(0, 1 - d / 220);
+      const wave = reduce ? 0 : 0.5 + 0.5 * Math.sin(x * 0.012 + y * 0.018 - tt * 0.9);
+      const al = 0.07 + wave * 0.06 + near * 0.55, r = 1 + near * 1.4, lift = near * near * 10;
+      cx.fillStyle = near > 0.55 ? `rgba(91,124,245,${al})` : `rgba(238,240,245,${al})`;
+      cx.fillRect(x - (dx / (d || 1)) * lift - r / 2, y - (dy / (d || 1)) * lift - r / 2, r, r);
+    }
+  }
+  function fLoop(t) { paint(t); fRaf = heroVisible && !reduce ? requestAnimationFrame(fLoop) : 0; }
+  size(); paint(0);
+  addEventListener('resize', () => { size(); paint(performance.now()); });
+  hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; if (reduce) paint(0); });
+  hero.addEventListener('pointerleave', () => { mx = my = -9999; if (reduce) paint(0); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; if (heroVisible && !fRaf && !reduce) fRaf = requestAnimationFrame(fLoop); }).observe(hero);
+
+  /* ---------- ask the data ---------- */
+  const QA = [
+    { q: 'Which team adopted Copilot fastest?', bars: ['IT'], a: 'IT leads at 67% weekly active use, up 9 points since November [1]. Advisory follows at 52% [1]. Operations is the only team below 30% [2], mostly because its licenses arrived last [3].' },
+    { q: 'What did the rollout save?', bars: ['IT', 'Advisory', 'Audit', 'Tax', 'Finance', 'Ops'], a: 'Active users report saving 2.4 hours a week on average [4], about 1,400 hours a week across 583 active users [1]. Treat it as directional: it comes from a survey, not system logs [4].' },
+    { q: 'What should we fix first?', bars: ['Ops'], a: 'Start with Operations: 22 of 76 licensed seats are active [2], and the team asked for workflow-specific training in the pulse survey [4]. A two-week enablement sprint there lifts the firm-wide rate fastest [1].' },
+  ];
+  const chips = [...document.querySelectorAll('.chip')], ans = document.getElementById('answer'), qEl = document.getElementById('q');
+  const srcs = [...document.querySelectorAll('.src')], miniBars = [...document.querySelectorAll('#mini .b')];
+  let run = 0;
+  const hot = n => srcs.forEach(s => s.classList.toggle('hot', s.dataset.s === String(n)));
+  const render = (text, done) => { ans.innerHTML = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\[(\d)\]/g, (m, n) => `<button class="cite" data-c="${n}" aria-label="Source ${n}">${n}</button>`) + (done ? '' : '<span class="caret" aria-hidden="true"></span>'); };
+  function ask(i) {
+    const id = ++run, item = QA[i];
+    chips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
+    qEl.textContent = item.q; miniBars.forEach(b => b.classList.toggle('on', item.bars.includes(b.dataset.t))); hot(null);
+    if (reduce) { render(item.a, true); return; }
+    const words = item.a.split(' '); let n = 0;
+    (function step() {
+      if (id !== run) return;
+      const shown = words.slice(0, ++n).join(' ');
+      render(shown, n >= words.length);
+      const last = shown.match(/\[(\d)\][^\[]*$/); if (last) hot(last[1]);
+      if (n < words.length) setTimeout(step, 55 + Math.random() * 45); else setTimeout(() => { if (id === run) hot(null); }, 1400);
+    })();
+  }
+  chips.forEach((c, i) => c.addEventListener('click', () => ask(i)));
+  ans.addEventListener('mouseover', e => { const c = e.target.closest('.cite'); if (c) hot(c.dataset.c); });
+  ans.addEventListener('mouseout', e => { if (e.target.closest('.cite')) hot(null); });
+  ans.addEventListener('focusin', e => { const c = e.target.closest('.cite'); if (c) hot(c.dataset.c); });
+  render('', true);
+  if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { ask(0); o.disconnect(); } }, { threshold: .35 }).observe(document.getElementById('demo')); else ask(0);
+
+  /* ---------- toolkit inspector ---------- */
+  const KIT = {
+    claude: ['AI assistants and models', 'Claude', 'My primary model for analysis, writing and planning, configured with tools, connectors, skills and persistent memory.', ['Daily', 'Analysis', 'Tool use']],
+    chatgpt: ['AI assistants and models', 'ChatGPT', 'Used alongside Claude; I evaluate models side by side on the same task and pick the stronger one for the job.', ['Model comparison']],
+    copilot: ['AI assistants and models', 'Microsoft Copilot', 'AI inside the Microsoft 365 tools most firms already run on: Excel, Outlook, Teams and Word.', ['Microsoft 365', 'Enterprise']],
+    studio: ['AI assistants and models', 'Copilot Studio', "Microsoft's builder for custom agents. I design agents in it around real audit work, with guardrails and human review.", ['Agents', 'Low-code']],
+    cc: ['Building with AI', 'Claude Code', 'My primary environment for agentic development: I scope the work, direct the agent across files and tools, and review and test every change.', ['Daily', 'Agents', 'Review']],
+    codex: ['Building with AI', 'Codex', "OpenAI's coding agent, run alongside Claude Code against a shared knowledge base.", ['Agents', 'Multi-agent']],
+    cursor: ['Building with AI', 'Cursor', 'An AI-first code editor for reading, changing and reviewing code with the model working inside the project.', ['Editor', 'AI-assisted']],
+    vs: ['Building with AI', 'Visual Studio', "Microsoft's development environment for working directly in code, debugging and running projects.", ['Editor', 'Debugging']],
+    mcp: ['Building with AI', 'MCP servers', 'I configure and connect Model Context Protocol servers so models can act on real systems: mail, calendars, cloud storage, browsers, databases, design tools, project trackers and internal services.', ['Integration', 'Tool use', 'Permissions']],
+    api: ['Building with AI', 'REST APIs', 'I integrate model APIs and third-party REST services into scripts and tools, handling authentication, pagination, rate limits and retries.', ['Integration', 'Auth', 'Rate limits']],
+    cli: ['Building with AI', 'Command line', 'Much of my work runs from the terminal: PowerShell and Bash, Python scripts, scheduled tasks and agent CLIs, so automation is repeatable rather than manual.', ['PowerShell', 'Bash', 'Python']],
+    gh: ['Building with AI', 'GitHub', 'Version control and deployment through the GitHub CLI, including repositories, Pages hosting and custom domains.', ['Git', 'GitHub CLI', 'Pages']],
+    pbi: ['Reporting and analysis', 'Power BI', 'Working proficiency: building dashboards and reports that answer one question per view and highlight the number that matters.', ['Dashboards', 'Working proficiency']],
+    tableau: ['Reporting and analysis', 'Tableau', 'Working proficiency: interactive visuals for exploring data and presenting findings.', ['Visualization', 'Working proficiency']],
+    excel: ['Reporting and analysis', 'Excel', 'Certified Microsoft Office Specialist. The backbone of audit workpapers, rollforwards and analysis.', ['Certified', 'Daily']],
+    ppt: ['Reporting and analysis', 'PowerPoint', 'Certified Microsoft Office Specialist. Client-ready presentations of findings and recommendations.', ['Certified', 'Presenting']],
+    controls: ['Audit and risk', 'Internal controls', 'Testing how processes are controlled and where they can fail, from audit engagements and risk advisory work.', ['Audit', 'Risk']],
+    rcm: ['Audit and risk', 'Risk control matrices', 'Validated RCMs and gap analyses against how client processes actually run.', ['Risk advisory', 'Controls']],
+    wp: ['Audit and risk', 'Workpapers and evidence', 'Documenting work so every number traces back to its source. The same standard I hold AI output to.', ['Audit', 'Traceability']],
+  };
+  const tools = [...document.querySelectorAll('.tool')];
+  const iCat = document.getElementById('iCat'), iName = document.getElementById('iName'), iText = document.getElementById('iText'), iTags = document.getElementById('iTags');
+  function inspect(k) {
+    const [cat, name, text, tags] = KIT[k];
+    iCat.textContent = cat; iName.textContent = name; iText.textContent = text;
+    iTags.innerHTML = tags.map(t => `<span>${t}</span>`).join('');
+    tools.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.k === k)));
+  }
+  tools.forEach(t => { t.addEventListener('click', () => inspect(t.dataset.k)); t.addEventListener('mouseenter', () => inspect(t.dataset.k)); t.addEventListener('focus', () => inspect(t.dataset.k)); });
+  inspect('cc');
+
+  /* ---------- toast, copy email ---------- */
+  const toastEl = document.getElementById('toast'); let tt;
+  const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 1800); };
+  const copyMail = async () => { try { await navigator.clipboard.writeText('matthew@formano.ai'); toast('Email copied'); } catch { location.href = 'mailto:matthew@formano.ai'; } };
+  document.getElementById('copyMail').addEventListener('click', copyMail);
+
+  /* ---------- command palette ---------- */
+  const cmd = document.getElementById('cmd'), input = document.getElementById('cmdInput'), list = document.getElementById('cmdList');
+  const go = id => () => document.getElementById(id).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  const IC = { go: '<path d="M5 12h14M13 6l6 6-6 6"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', shape: '<rect x="4" y="12" width="4" height="8"/><rect x="10" y="7" width="4" height="13"/><rect x="16" y="4" width="4" height="16"/>', link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>' };
+  const CMDS = [
+    ['Go to about', 'go', go('about'), 'Section'], ['Go to projects', 'go', go('work'), 'Section'], ['Go to the interactive demo', 'go', go('demo'), 'Section'],
+    ['Go to résumé', 'go', go('experience'), 'Section'], ['Go to toolkit', 'go', go('toolkit'), 'Section'], ['Go to contact', 'go', go('contact'), 'Section'],
+    ['Reshape the mark', 'shape', () => { go('top')(); setTimeout(() => { if (mode === 'live') setForm(ORDER[(ORDER.indexOf(form) + 1) % ORDER.length]); }, 400); }, 'Action'],
+    ['Copy email address', 'copy', copyMail, 'Action'], ['Email Matthew', 'mail', () => { location.href = 'mailto:matthew@formano.ai'; }, 'Action'],
+  ];
+  let shown = CMDS, sel = 0;
+  function renderCmds() {
+    list.innerHTML = shown.map((c, i) => `<li><button class="${i === sel ? 'act' : ''}" data-i="${i}" role="option" aria-selected="${i === sel}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[c[1]]}</svg>${c[0]}<span class="k mono">${c[3]}</span></button></li>`).join('') || '<li class="mono" style="padding:14px;color:var(--text-3);font-size:13px">No matches</li>';
+  }
+  function openCmd() { input.value = ''; shown = CMDS; sel = 0; renderCmds(); cmd.showModal(); input.focus(); }
+  function runCmd(i) { const c = shown[i]; if (!c) return; cmd.close(); c[2](); }
+  input.addEventListener('input', () => { const q = input.value.toLowerCase().trim(); shown = CMDS.filter(c => c[0].toLowerCase().includes(q)); sel = 0; renderCmds(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); renderCmds(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); renderCmds(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runCmd(sel); }
+  });
+  list.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) runCmd(+b.dataset.i); });
+  list.addEventListener('mousemove', e => { const b = e.target.closest('button[data-i]'); if (b && +b.dataset.i !== sel) { sel = +b.dataset.i; renderCmds(); } });
+  cmd.addEventListener('click', e => { if (e.target === cmd) cmd.close(); });
+  document.getElementById('openCmd').addEventListener('click', openCmd);
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmd.open ? cmd.close() : openCmd(); } });
+
+  /* ---------- scroll progress, active nav, reveals ---------- */
+  const prog = document.getElementById('progress'), navLinks = [...document.querySelectorAll('[data-nav]')];
+  const onScroll = () => {
+    const h = document.documentElement; prog.style.transform = `scaleX(${(h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)).toFixed(4)})`;
+    let cur = ''; for (const l of navLinks) { const s = document.querySelector(l.getAttribute('href')); if (s.getBoundingClientRect().top < 140) cur = l.getAttribute('href'); }
+    navLinks.forEach(l => l.classList.toggle('on', l.getAttribute('href') === cur));
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (reduce || !('IntersectionObserver' in window)) document.querySelectorAll('.reveal').forEach(el => el.classList.add('seen'));
+  else { const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('seen'); io.unobserve(x.target); } }), { threshold: .12 }); document.querySelectorAll('.reveal').forEach(el => io.observe(el)); }
+})();
