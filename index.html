@@ -117,14 +117,14 @@
     0%, 44.64% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
     48.93% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
     54.82%, 73.21% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-    80.71%, 89.29% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-    99.46%, 100% { scale: 1 1; translate: 0 0; } }
+    80.36%, 88.5% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    98.18%, 100% { scale: 1 1; translate: 0 0; } }
   .tilt:not([data-form="mark"]) .shade, .tilt:not([data-form="mark"]) .crease, .tilt:not([data-form="mark"]) .tabline { opacity: 0 !important; }
   .axis { position: absolute; left: 14%; right: 14%; top: calc(89/120*100%); height: 1px; background: var(--line-2); opacity: 0; transition: opacity .6s var(--ease); }
   .tilt[data-form="bars"] .axis { opacity: 1; }
   .lbl { position: absolute; font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--text-3); white-space: nowrap; opacity: 0;
          transform: translateY(4px); transition: opacity .5s var(--ease), transform .5s var(--ease); pointer-events: none; }
-  .tilt[data-form="bars"] .lb, .tilt[data-form="plan"] .lp { opacity: 1; transform: none; transition-delay: .55s; }
+  .tilt[data-form="bars"] .lb { opacity: 1; transform: none; transition-delay: .55s; }
   .lbl.c { translate: -50% 0; } .lbl.r { translate: -100% -50%; } .lbl.blue { color: var(--blue-tx); }
   .floor { position: absolute; left: 18%; right: 18%; bottom: 3%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); filter: blur(8px); }
 
@@ -366,11 +366,6 @@
         <span class="lbl lb c" style="left:31.7%;top:76.5%">Pilot</span>
         <span class="lbl lb c" style="left:49.2%;top:76.5%">Train</span>
         <span class="lbl lb c blue" style="left:67.5%;top:76.5%">Scale</span>
-        <span class="lbl lp" style="left:16.7%;top:17%">Week 1</span>
-        <span class="lbl lp" style="left:81.7%;top:17%;translate:-100% 0">Week 12</span>
-        <span class="lbl lp r" style="left:14%;top:31.7%">Pilot</span>
-        <span class="lbl lp r" style="left:14%;top:49.2%">Train</span>
-        <span class="lbl lp r blue" style="left:14%;top:66.7%">Scale</span>
         <div class="m m-stem"><div class="stem"></div><div class="shade" id="shade"></div></div>
         <div class="m m-tab"><div class="tab" id="tab"></div><div class="tabline" id="tabline"></div></div>
         <div class="m m-arm"><div class="arm" id="arm"></div><div class="crease" id="crease"></div></div>

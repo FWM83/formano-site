@@ -17,15 +17,14 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     mark:  { stem: [0, 0, 0, 1, 1], tab: [0, 0, 0, 1, 1], arm: [0, 0, 0, 1, 1], eye: [0, 0, 0, 1, 1] },
     visor: { stem: [-7, 5, 0, 4.5, 32 / 58], tab: [-18, -8, 0, 62 / 28, 22 / 14], arm: [13.5, 31.5, 0, 7 / 58, 11 / 16], eye: [5.5, 31.5, 0, 7 / 26, 11 / 16] },
     bars:  { stem: [20, 9.4, 0, 1, .7], tab: [-16, 32, -90, 1, 1], arm: [42, 66, -90, 1, 1], eye: [10, 34, -90, 1, 1] },
-    plan:  { stem: [47, -9, 90, 1, 1], tab: [5, -5, 0, 1, 1], arm: [9, 49, 0, 1, 1], eye: [9, 49, 0, 1, 1] },
   };
   // the agent: rounded visor shell, dark glass, two capsule eyes (corner radius in 1/120 units, fill colour)
   const VISOR = { stem: [16, '#EEF0F5'], tab: [11, '#0B0D14'], arm: [3.5, '#6F8CFF'], eye: [3.5, '#6F8CFF'] };
   const CUT = { tab: 'polygon(0 0, 100% 0, 75% 100%, 0 100%)', arm: 'polygon(0 0, 100% 0, 86.207% 100%, 0 100%)', eye: 'polygon(0 0, 100% 0, 69.231% 100%, 0 100%)' };
   const FLAT = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
   const STAGGER = { stem: 0, tab: 60, arm: 110, eye: 110 };
-  const ORDER = ['mark', 'visor', 'bars', 'plan'];
-  const LABEL = { mark: 'Formano mark. Click to reshape it into an AI agent.', visor: 'The mark as an AI agent. Click to reshape it into a bar chart.', bars: 'The mark as a bar chart. Click to reshape it into a rollout plan.', plan: 'The mark as a rollout plan. Click to fold it back into the F.' };
+  const ORDER = ['mark', 'visor', 'bars'];
+  const LABEL = { mark: 'Formano mark. Click to reshape it into an AI agent.', visor: 'The mark as an AI agent. Click to reshape it into a bar chart.', bars: 'The mark as a bar chart. Click to fold it back into the F.' };
   let form = 'mark', a = reduce ? 0 : 1, mode = reduce ? 'live' : 'intro', raf = 0, t0 = 0;
   function setForm(f) {
     const prev = form, agent = f === 'visor' || prev === 'visor';
@@ -50,12 +49,12 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     pieces.eye.style.opacity = f === 'visor' ? 1 : 0;
     stage.setAttribute('aria-label', LABEL[f]);
   }
-  // after the fold-in, play the shapes once (F -> agent -> bar chart -> rollout plan -> F), then hand control to the visitor
+  // after the fold-in, play the shapes once (F -> agent -> bar chart -> F), then hand control to the visitor
   let tour = [];
   const stopTour = () => { tour.forEach(clearTimeout); tour = []; };
   const playTour = () => {
     if (reduce) return;
-    [['visor', 1100], ['bars', 4900], ['plan', 7100], ['mark', 9300]].forEach(([f, ms]) => tour.push(setTimeout(() => setForm(f), ms)));
+    [['visor', 1100], ['bars', 4900], ['mark', 7100]].forEach(([f, ms]) => tour.push(setTimeout(() => setForm(f), ms)));
   };
   const reshape = () => { if (mode === 'intro') return; stopTour(); setForm(ORDER[(ORDER.indexOf(form) + 1) % ORDER.length]); };
   stage.addEventListener('click', reshape);
