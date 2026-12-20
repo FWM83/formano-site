@@ -108,13 +108,13 @@
   .stage.live .stem, .stage.live .tab, .stage.live .arm, .stage.live .eye {
     transition: border-radius 1s var(--morph), clip-path 1s var(--morph), background-color .8s var(--ease); }
   .tilt[data-form="visor"] { animation: sway 1s var(--morph); }
-  .tilt[data-form="visor"] .arm { animation: blinkL 2.8s both; }
-  .tilt[data-form="visor"] .eye { animation: blinkR 2.8s both, winkLoop 4.5s 2.8s infinite; }   /* then a wink every 4.5 s while it stays the agent */
+  .tilt[data-form="visor"] .arm { animation: blinkL 2.8s both, idleBlink 4.5s 2.8s infinite; }
+  .tilt[data-form="visor"] .eye { animation: blinkR 2.8s both, idleBlink 4.5s 2.8s infinite; }   /* blink, wink, then a natural blink every 4.5 s while it stays the agent */
   @keyframes sway { 50% { rotate: -2.2deg; } }
-  @keyframes winkLoop {
+  @keyframes idleBlink {
     0%, 66.67% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-    71.11%, 76.18% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-    82.2%, 100% { scale: 1 1; translate: 0 0; } }
+    69.33% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+    73%, 100% { scale: 1 1; translate: 0 0; } }
   @keyframes blinkL {
     0%, 44.64% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(.45,0,.55,1); }
     48.93% { scale: 1 .12; translate: 0 12%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
@@ -610,6 +610,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/app.js?v=94b80e1f" defer></script>
+<script src="/app.js?v=aa539c35" defer></script>
 </body>
 </html>

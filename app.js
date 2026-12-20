@@ -49,6 +49,34 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     pieces.eye.style.opacity = f === 'visor' ? 1 : 0;
     stage.setAttribute('aria-label', LABEL[f]);
     if (mode !== 'intro' && prev !== f) liquid();
+    if (mode !== 'intro' && f === 'visor' && prev !== f) { look.glance = performance.now() + 3000; wake(); }
+  }
+  // the agent's eyes follow the cursor inside the visor glass, and glance around on their own when the cursor is still or on touch screens
+  const look = { x: 0, y: 0, tx: 0, ty: 0, last: -1e9, glance: 0, raf: 0 };
+  const GLANCES = [[0, 0], [-6, -1.5], [6, -1.5], [-4.5, 2.5], [5, 2], [0, 0], [-6.5, 0], [6.5, 0]];
+  function wake() { if (!look.raf && !reduce) look.raf = requestAnimationFrame(lookStep); }
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = stage.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy) || 1, k = Math.tanh(d / 260);
+    look.tx = dx / d * k * 7; look.ty = dy / d * k * 3.5; look.last = performance.now();
+    if (form === 'visor') wake();
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => { look.tx = look.ty = 0; });
+  function lookStep(now) {
+    const active = form === 'visor' && mode === 'live' && !document.hidden;
+    if (!active) { look.tx = look.ty = 0; }
+    else if (now - look.last > 2500 && now > look.glance) {
+      [look.tx, look.ty] = GLANCES[Math.floor(Math.random() * GLANCES.length)];
+      look.glance = now + 1300 + Math.random() * 1700;
+    }
+    look.x += (look.tx - look.x) * .16; look.y += (look.ty - look.y) * .16;
+    if (!active && Math.abs(look.x) < .03 && Math.abs(look.y) < .03) {
+      look.x = look.y = 0; pieces.arm.style.translate = pieces.eye.style.translate = ''; look.raf = 0; return;
+    }
+    const u = stage.clientWidth / 120, v = `${(look.x * u).toFixed(2)}px ${(look.y * u).toFixed(2)}px`;
+    pieces.arm.style.translate = v; pieces.eye.style.translate = v;
+    look.raf = requestAnimationFrame(lookStep);
   }
   // liquid transition: while the pieces move they melt into each other (an SVG goo filter that swells and fades), then end crisp
   const pieceWrap = tilt.querySelector('.pieces'), gooBlur = document.getElementById('gooBlur'); let gooRaf = 0;
