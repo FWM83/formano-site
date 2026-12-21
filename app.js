@@ -53,8 +53,19 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   }
   // the agent's eyes follow the cursor inside the visor glass, and glance around on their own when the cursor is still or on touch screens
   const look = { x: 0, y: 0, tx: 0, ty: 0, last: -1e9, glance: 0, raf: 0, seed: Math.random() * 100 };
-  // idle wander: slow overlapping waves, so the gaze drifts and lingers like it is curiously looking around
-  const wander = t => [4.6 * (.62 * Math.sin(t * .31) + .38 * Math.sin(t * .67 + 1.3)), 2.1 * (.6 * Math.sin(t * .23 + 2.1) + .4 * Math.sin(t * .59 + .4))];
+  // idle looking around: quick, smooth glances to random spots (side to side, up and down, sometimes back to centre),
+  // each followed by a pause, like it is curiously taking things in
+  const gaze = { fx: 0, fy: 0, tx: 0, ty: 0, start: 0, dur: 1, hold: 0 };
+  const easeGlance = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function nextGlance(now) {
+    let x, y, tries = 0;
+    do {
+      if (Math.random() < .18) { x = (Math.random() - .5) * 1.5; y = (Math.random() - .5) * 1; }          // back to (near) centre
+      else { const a = Math.random() * Math.PI * 2, r = .45 + Math.random() * .55; x = Math.cos(a) * r * 6.5; y = Math.sin(a) * r * 3.2; }
+    } while (Math.hypot(x - gaze.tx, (y - gaze.ty) * 2) < 3 && ++tries < 6);                               // always look somewhere new
+    Object.assign(gaze, { fx: look.x, fy: look.y, tx: x, ty: y, start: now,
+      dur: 170 + Math.hypot(x - look.x, y - look.y) * 14, hold: 800 + Math.random() * 1400 });
+  }
   function wake() { if (!look.raf && !reduce) look.raf = requestAnimationFrame(lookStep); }
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
@@ -68,9 +79,14 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     const active = form === 'visor' && mode === 'live' && !document.hidden;
     if (!active) { look.tx = look.ty = 0; }
     const idle = active && now - look.last > 2500 && now > look.glance;
-    if (idle) [look.tx, look.ty] = wander(now / 1000 + look.seed);
-    const k = idle ? .045 : .12;   // wandering eases in gently; following the cursor stays responsive
-    look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
+    if (idle) {
+      if (!look.idle || now > gaze.start + gaze.dur + gaze.hold) nextGlance(now);
+      const t = Math.min(1, (now - gaze.start) / gaze.dur), e = easeGlance(t);
+      look.x = gaze.fx + (gaze.tx - gaze.fx) * e; look.y = gaze.fy + (gaze.ty - gaze.fy) * e;
+    } else {
+      look.x += (look.tx - look.x) * .12; look.y += (look.ty - look.y) * .12;   // following the cursor stays responsive
+    }
+    look.idle = idle;
     if (!active && Math.abs(look.x) < .03 && Math.abs(look.y) < .03) {
       look.x = look.y = 0; pieces.arm.style.translate = pieces.eye.style.translate = ''; look.raf = 0; return;
     }
