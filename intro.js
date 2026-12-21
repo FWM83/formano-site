@@ -25,20 +25,39 @@
     const cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr; ld.appendChild(cv);
     const x = cv.getContext('2d'); x.scale(dpr, dpr); x.textBaseline = 'top';
     const S = Math.min(W, H) / 120 * .38, cx = W / 2, cy = H / 2, CELL = 11;
+    const T = Math.max(18, Math.round(Math.min(W, H) / 42));            // background tiles: larger than the glyph cells
     const FONT = `500 ${CELL - 1}px 'Geist Mono', monospace`;
     const rnd = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(5);
-    const V = VARIANTS[C], E = { W, H, cx, cy, S, CELL, rnd, x };
+    const V = VARIANTS[C], E = { W, H, cx, cy, S, CELL, rnd, x }, ET = { ...E, CELL: T };
+    // the dark backdrop goes up at once, so nothing shows through while the font loads
+    x.fillStyle = INK; x.fillRect(0, 0, W, H);
+    // glyph cells: only scan the F's own bounding box
     const cells = [];
-    for (let gy = 0; gy * CELL < H + CELL; gy++) for (let gx = 0; gx * CELL < W + CELL; gx++) {
+    const bx0 = cx + (31 - 60) * S, bx1 = cx + (89 - 60) * S, by0 = cy + (23 - 61) * S, by1 = cy + (97 - 61) * S;
+    for (let gy = Math.floor(by0 / CELL) - 1; gy * CELL <= by1 + CELL; gy++) for (let gx = Math.floor(bx0 / CELL) - 1; gx * CELL <= bx1 + CELL; gx++) {
       const px = gx * CELL, py = gy * CELL, u = (px + CELL / 2 - cx) / S + 60, v = (py + CELL / 2 - cy) / S + 61, k = pieceAt(u, v);
-      const c = { px, py, gx, gy, u, v, k, ch: g(), r1: rnd(), r2: rnd(), o: k ? order(k, u, v) : 0 };
+      if (!k) continue;
+      const c = { px, py, gx, gy, u, v, k, ch: g(), r1: rnd(), r2: rnd(), o: order(k, u, v) };
       V.plan(c, E); cells.push(c);
     }
+    // background tiles that clear away to reveal the site (about a third also carry a character)
+    const tiles = [];
+    for (let gy = 0; gy * T < H + T; gy++) for (let gx = 0; gx * T < W + T; gx++) {
+      const px = gx * T, py = gy * T, u = (px + T / 2 - cx) / S + 60, v = (py + T / 2 - cy) / S + 61;
+      const tl = { px, py, gx, gy, u, v, k: null, ch: g(), r1: rnd(), r2: rnd(), o: 0, gl: rnd() < .34 };
+      V.plan(tl, E); tiles.push(tl);
+    }
     if (V.init) V.init(E);
+    const CRISP = V.crisp || [2000, 2350], REVEAL = V.reveal || 2650, FLY = 950, END = (V.end || 4000) + 300;
     let handed = false;
-    const handoff = () => { if (handed) return; handed = true; root.classList.add('arrive'); root.classList.remove('intro'); done(); setTimeout(() => { ld.remove(); root.classList.remove('arrive'); }, 2600); };
-    const CRISP = V.crisp || [2000, 2350], REVEAL = V.reveal || 2650, END = V.end || 4000;
-    let t0 = 0, skipTo = 0;
+    const handoff = () => {
+      if (handed) return; handed = true;
+      window.__heroInstant = true;   // the intro's F lands on the hero logo, so the hero doesn't build its own
+      root.classList.add('intro-hold');   // keep the hero logo hidden until the gliding F lands on it
+      root.classList.add('arrive'); root.classList.remove('intro'); done();
+      setTimeout(() => { ld.remove(); root.classList.remove('arrive'); }, 2800);
+    };
+    let t0 = 0, skipTo = 0, target = null;
     const skip = () => { skipTo = REVEAL; };
     addEventListener('keydown', skip, { once: true }); ld.addEventListener('pointerdown', skip, { once: true });
     const step = now => {
@@ -46,13 +65,13 @@
       if (skipTo && now - t0 < skipTo) { t0 = now - skipTo; skipTo = 0; }
       const t = now - t0, w = t - REVEAL;
       x.clearRect(0, 0, W, H); x.font = FONT;
-      for (const c of cells) {
-        const gne = w > 0 ? seg(w, c.wd, c.wd + (V.tileDur || 560)) : 0;
-        if (gne < 1) { x.globalAlpha = 1; V.tile(x, c, gne, E); }
+      if (w <= 0) { x.globalAlpha = 1; x.fillStyle = INK; x.fillRect(0, 0, W, H); }
+      else for (const c of tiles) {
+        const gne = seg(w, c.wd, c.wd + (V.tileDur || 560));
+        if (gne < 1) { x.globalAlpha = 1; V.tile(x, c, gne, ET); }
       }
       if (V.under) V.under(x, t, E);
       for (const c of cells) {
-        if (!c.k) continue;
         const gne = w > 0 ? seg(w, c.wd, c.wd + (V.tileDur || 560)) : 0; if (gne >= 1) continue;
         const show = seg(t, c.s, c.s + 140), solid = seg(t, c.r, c.r + 240), crisp = seg(t, CRISP[0], CRISP[1]);
         if (show <= 0) { if (V.pre) V.pre(x, c, t, E); continue; }
@@ -63,15 +82,28 @@
         }
         if (solid > 0 && crisp < 1) { x.globalAlpha = solid * (1 - crisp) * (1 - gne); x.fillStyle = COL[c.k]; const sz = (CELL - 2) * out3(solid); x.fillRect(c.px + (CELL - sz) / 2, c.py + (CELL - sz) / 2, sz, sz); }
       }
-      const crisp = seg(t, CRISP[0], CRISP[1]), leave = 1 - seg(t, REVEAL + 250, REVEAL + 750);
-      x.globalAlpha = crisp * leave;
-      KEYS.forEach(k => { x.fillStyle = COL[k]; x.beginPath(); F[k].forEach(([u, v], i) => { const px = cx + (u - 60) * S, py = cy + (v - 61) * S; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); x.fill(); });
+      // the finished F: at the reveal it glides to the hero logo's exact position and size, then hands over to it
+      const crisp = seg(t, CRISP[0], CRISP[1]), fly = io(seg(t, REVEAL, REVEAL + FLY));
+      if (fly > 0 && !target) {
+        const st = document.querySelector('.stage');
+        if (st) {
+          const rs = ['.m-stem', '.m-tab', '.m-arm'].map(q => st.querySelector(q).getBoundingClientRect());
+          const l = Math.min(...rs.map(r => r.left)), tp = Math.min(...rs.map(r => r.top)), sc = (Math.max(...rs.map(r => r.right)) - l) / 58;
+          if (sc > 0) target = { cx: l + 29 * sc, cy: tp + 38 * sc, s: sc };
+        }
+      }
+      const fS = target ? lerp(S, target.s, fly) : S, fcx = target ? lerp(cx, target.cx, fly) : cx, fcy = target ? lerp(cy, target.cy, fly) : cy;
+      x.globalAlpha = crisp * (target ? 1 - seg(t, REVEAL + FLY, REVEAL + FLY + 280) : 1 - seg(t, REVEAL + 250, REVEAL + 750));
+      if (x.globalAlpha > 0) KEYS.forEach(k => { x.fillStyle = COL[k]; x.beginPath(); F[k].forEach(([u, v], i) => { const px = fcx + (u - 60) * fS, py = fcy + (v - 61) * fS; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); x.fill(); });
       if (V.over) V.over(x, t, E);
       x.globalAlpha = 1;
       if (t >= REVEAL) handoff();
-      if (t < END) requestAnimationFrame(step); else ld.remove();
+      if (t >= REVEAL + FLY || t >= END) root.classList.remove('intro-hold');
+      if (t < END) requestAnimationFrame(step); else { root.classList.remove('intro-hold'); ld.remove(); }
     };
-    requestAnimationFrame(step);
+    // start once the code font is ready (at most 0.4 s), so characters never swap fonts mid-animation
+    const ready = document.fonts && document.fonts.load ? Promise.race([document.fonts.load(FONT), new Promise(r => setTimeout(r, 400))]) : Promise.resolve();
+    ready.then(() => requestAnimationFrame(step), () => requestAnimationFrame(step));
   };
 
   /* shared pieces */
@@ -89,7 +121,7 @@
   const flowChar = (c, t) => { const f = c.k === 'stem' ? c.v + t / 38 : c.u - t / 38; return GLY[Math.abs(Math.floor(f / 2.2) * 7 + (c.k === 'stem' ? c.gx : c.gy) * 3) % GLY.length]; };
   const fallGlyph = (x, c, gne, { CELL }, drift = 0, colour = '#5B7CF5') => {
     if (gne < .35) { const s = CELL * (1 - gne / .35), o = (CELL - s) / 2; x.globalAlpha = 1; x.fillStyle = INK; x.fillRect(c.px + o, c.py + o, s + .6, s + .6); }
-    if (gne > 0) { x.globalAlpha = (1 - gne) * .75; x.fillStyle = colour; x.fillText(c.ch, c.px + 1.5 + drift * gne, c.py + 1 + in2(gne) * 140); }
+    if (gne > 0 && c.gl) { x.globalAlpha = (1 - gne) * .75; x.fillStyle = colour; x.fillText(c.ch, c.px + 1.5 + drift * gne, c.py + 1 + in2(gne) * 140); }
   };
   const streak = (x, from, to, p, w = 2) => {
     if (p <= 0 || p >= 1) return;
@@ -151,7 +183,7 @@
         const { W, cy, S, CELL } = E, half = 46 * S;
         for (let gy = Math.floor((cy - half) / CELL); gy * CELL < cy + half; gy++) {
           const yy = gy * CELL, edge = 1 - Math.abs(yy - cy) / half; if (edge <= 0) continue;
-          for (let gx = 0; gx * CELL < W; gx++) {
+          for (let gx = 0; gx * CELL < W; gx += 2) {
             const wave = Math.sin(gx * .09 + t / 500) * 6, f = gx * CELL - t * .32;
             x.globalAlpha = a * edge * .32; x.fillStyle = (gx + gy) % 9 === 0 ? '#AFC1FF' : '#3A4C9A';
             x.fillText(GLY[Math.abs(Math.floor(f / CELL) * 7 + gy * 5) % GLY.length], gx * CELL, yy + wave);
@@ -161,7 +193,7 @@
       over(x, t, E) { comet(x, tt => { const p = seg(tt, 200, 1350); return p > 0 && p < 1 ? [lerp(-60, E.W + 60, p), E.cy + Math.sin(p * 9) * 10] : null; }, t, { r: 24, tail: 300 }); },
       tile(x, c, gne, { CELL }) {
         if (gne < .4) { const s = CELL * (1 - gne / .4), o = (CELL - s) / 2; x.globalAlpha = 1; x.fillStyle = INK; x.fillRect(c.px + o, c.py + o, s + .6, s + .6); }
-        if (gne > 0) { x.globalAlpha = (1 - gne) * .6; x.fillStyle = '#5B7CF5'; x.fillText(c.ch, c.px + in2(gne) * 220, c.py + 1); }
+        if (gne > 0 && c.gl) { x.globalAlpha = (1 - gne) * .6; x.fillStyle = '#5B7CF5'; x.fillText(c.ch, c.px + in2(gne) * 220, c.py + 1); }
       },
       tileDur: 720,
     },
@@ -178,7 +210,7 @@
       },
       tile(x, c, gne, E) {
         if (gne < .3) { const s = E.CELL * (1 - gne / .3), o = (E.CELL - s) / 2; x.globalAlpha = 1; x.fillStyle = INK; x.fillRect(c.px + o, c.py + o, s + .6, s + .6); }
-        if (gne > 0) { x.globalAlpha = (1 - gne) * .85; x.fillStyle = gne < .5 ? '#C6D4FF' : '#5B7CF5'; x.fillText(c.ch, c.px + 1.5 + c.drift * gne, c.py + 1 - Math.sin(gne * Math.PI) * 24 + in2(gne) * 160); }
+        if (gne > 0 && c.gl) { x.globalAlpha = (1 - gne) * .85; x.fillStyle = gne < .5 ? '#C6D4FF' : '#5B7CF5'; x.fillText(c.ch, c.px + 1.5 + c.drift * gne, c.py + 1 - Math.sin(gne * Math.PI) * 24 + in2(gne) * 160); }
       },
       tileDur: 760,
     },

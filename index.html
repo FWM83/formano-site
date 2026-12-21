@@ -95,6 +95,7 @@
   .loader svg { width: min(200px, 44vw); height: auto; overflow: visible; }
   .loader.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
   html.intro .stage { visibility: hidden; }
+  html.intro-hold .stage { visibility: hidden !important; }
   .pieces { position: absolute; inset: 0; transform-style: preserve-3d; }
   .defs { position: absolute; width: 0; height: 0; }
   .m { position: absolute; transform-origin: 0 0; transform-style: preserve-3d; transition: transform 1s var(--morph); }
@@ -333,6 +334,7 @@
            transition: opacity .2s var(--ease), transform .2s var(--ease); pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  html, body { overflow-x: clip; }   /* elements flying in from off-screen never widen the page */
   /* ---------- section entrances: every section presents itself differently (GPU-friendly: transform, opacity, clip) ---------- */
   .js section:not(.in) .kicker { opacity: 0; transform: translateY(8px); }
   .kicker { transition: opacity .6s var(--ease) .05s, transform .6s var(--ease) .05s; }
@@ -770,7 +772,7 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/intro.js?v=cd24f835" defer></script>
+<script src="/intro.js?v=fd64029d" defer></script>
 <script src="/app.js?v=eb4b72d9" defer></script>
 </body>
 </html>
