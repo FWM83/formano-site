@@ -9,6 +9,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   /* ---------- first-arrival intro: the F flies in and builds itself, becomes the agent, glances around, then the site opens ---------- */
   function playIntro(done) {
     if (window.__introOverride) return window.__introOverride(done);   // motion-lab experiments only
+    if (window.formanoIntro) return window.formanoIntro(done);           // the live intro (intro.js)
     const root = document.documentElement, el = document.getElementById('loader');
     if (!el) { root.classList.remove('intro'); return done(); }
     const P = { stem: [31, 39, 16, 58, 0], tab: [47, 57, 28, 14, 7], arm: [31, 23, 58, 16, 8], eye: [63, 23, 26, 16, 8] };   // x y w h cut
