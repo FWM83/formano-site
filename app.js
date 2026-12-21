@@ -243,7 +243,10 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   if (reduce) goLive();
   const startHero = () => {
     requestAnimationFrame(() => stage.classList.add('shown'));
-    if (document.documentElement.classList.contains('arrive')) decodeText(document.querySelector('.hero h1'), 1000);
+    if (document.documentElement.classList.contains('arrive') && !reduce) {
+      const h1 = document.querySelector('.hero h1');
+      splitWords(h1).forEach((w, i) => w.style.setProperty('--d', `${120 + i * 90}ms`)); h1.classList.add('hero-rise');
+    }
     if (window.__heroInstant) { mode = 'live'; goLive(); playTour(); return; }   // an intro already handed the finished F over
     if (!reduce) raf = requestAnimationFrame(loop);
   };
@@ -483,6 +486,26 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     walk(el);
     return [...el.querySelectorAll('.dc')];
   }
+  // wraps each word as <span class="w"><span class="wi">word</span></span> (keeps <br> and inner spans), returns the inner spans
+  function splitWords(el) {
+    if (el.dataset.split) return [...el.querySelectorAll('.wi')];
+    el.dataset.split = '1';
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.trim().replace(/\s+/g, ' '));
+    const walk = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.nodeValue.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+          const wi = document.createElement('span'); wi.className = 'wi'; wi.textContent = part; w.appendChild(wi); frag.appendChild(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR' && n.tagName !== 'svg') walk(n);
+    });
+    walk(el);
+    return [...el.querySelectorAll('.wi')];
+  }
   function decodeText(el, dur = 900) {
     if (!el || reduce || el.dataset.decoded) return;
     el.dataset.decoded = '1';
@@ -512,28 +535,38 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   if (reduce || !('IntersectionObserver' in window)) document.querySelectorAll('section').forEach(el => el.classList.add('in', 'fx-done'));
   else {
-    // each section gets its own entrance; --i sets the stagger order within each group
-    const FX = [
-      ['section .kicker', 'fx-type'],
-      ['#about .story p', 'fx-mask'], ['#about .now', 'fx-panel', 280], ['#about .now li', 'fx-row', 520],
-      ['#work .sub2', 'fx-wipe', 300],
-      ['#toolkit .sub2', 'fx-wipe', 300], ['#toolkit .group h4', 'fx-type', 250], ['#toolkit .tool', 'fx-pop', 350], ['#toolkit .inspector', 'fx-panel', 420],
-      ['#demo .sub2', 'fx-wipe', 300], ['#demo .chip, #demo .ask .tag', 'fx-slide', 350], ['#demo .console', 'fx-boot', 450],
-      ['#experience .sub2', 'fx-wipe', 300], ['#experience .cv-h', 'fx-wipe', 300], ['#experience .cv-row', 'fx-row', 380], ['#experience .cred', 'fx-pop', 500],
-      ['#contact .intro2 .sub2, #contact .intro2 .links2', 'fx-mask', 300], ['#contact #inq', 'fx-panel', 360], ['#contact #inq .fld, #contact #inq .inq-foot', 'fx-rise', 600],
-    ];
-    FX.forEach(([sel, cls, base]) => {
-      const els = [...document.querySelectorAll(sel)];
-      const per = cls === 'fx-pop' ? .4 : 1;   // chips pop as a fast wave
-      els.forEach((el, i) => { el.classList.add(cls); el.style.setProperty('--i', (i * per).toFixed(2)); if (base) el.style.setProperty('--base', base + 'ms'); });
+    // headings: each section's heading has its own effect
+    const HEAD = { about: ['hx-fold', 'words', 70, 100], work: ['hx-sweep'], toolkit: ['hx-kinetic', 'chars', 30, 80],
+                   demo: ['hx-bar', 'wrap'], experience: ['hx-rise', 'words', 85, 80], contact: ['hx-track'] };
+    Object.entries(HEAD).forEach(([id, [cls, mode, step, base]]) => {
+      const h = document.querySelector(`#${id} h2`); if (!h) return;
+      h.classList.add(cls);
+      if (mode === 'words') splitWords(h).forEach((w, i) => w.style.setProperty('--d', `${base + i * step}ms`));
+      if (mode === 'chars') splitChars(h).forEach((c, i) => c.style.setProperty('--d', `${base + i * step}ms`));
+      if (mode === 'wrap') { const span = document.createElement('span'); span.className = 'hb'; while (h.firstChild) span.appendChild(h.firstChild); h.appendChild(span); }
     });
+    // content: [selector, effect, base delay ms]
+    const FX = [
+      ['#about .story p', 'fx-settle', 350], ['#about .now', 'fx-panel', 280], ['#about .now li', 'fx-deal', 650],
+      ['#work .sub2', 'fx-settle', 700],
+      ['#toolkit .sub2', 'fx-settle', 500], ['#toolkit .group h4', 'fx-settle', 600], ['#toolkit .tool', 'fx-fly', 250], ['#toolkit .inspector', 'fx-flip', 550],
+      ['#demo .sub2', 'fx-settle', 700], ['#demo .chip, #demo .ask .tag', 'fx-from-right', 400], ['#demo .console', 'fx-power', 450],
+      ['#experience .sub2', 'fx-settle', 600], ['#experience .cv-h', 'fx-settle', 300], ['#experience .cv-row', 'fx-unroll', 380], ['#experience .cred', 'fx-pop', 650],
+      ['#contact .intro2 .sub2, #contact .intro2 .links2', 'fx-settle', 600], ['#contact #inq', 'fx-tilt', 300], ['#contact #inq .fld, #contact #inq .inq-foot', 'fx-field', 750],
+    ];
+    FX.forEach(([sel, cls, base]) => [...document.querySelectorAll(sel)].forEach((el, i) => {
+      el.classList.add('fx', cls); el.style.setProperty('--i', i); el.style.setProperty('--base', base + 'ms');
+      if (cls === 'fx-fly') {   // each chip starts somewhere different around the section
+        const a = Math.random() * Math.PI * 2, r = 260 + Math.random() * 380;
+        el.style.setProperty('--fx', `${Math.cos(a) * r}px`); el.style.setProperty('--fy', `${Math.sin(a) * r * .6}px`);
+        el.style.setProperty('--fr', `${(Math.random() - .5) * 70}deg`); el.style.setProperty('--i', (Math.random() * 6).toFixed(2));
+      }
+    }));
     const secs = [...document.querySelectorAll('section.block, section.contact')];
     const io = new IntersectionObserver(es => es.forEach(x => {
       if (!x.isIntersecting) return;
-      const sec = x.target; io.unobserve(sec);
-      sec.classList.add('in');
-      const h = sec.querySelector('h2'); if (h) decodeText(h, 900);
-      setTimeout(() => sec.classList.add('fx-done'), 2600);   // after the entrance, hovers respond instantly again
+      const sec = x.target; io.unobserve(sec); sec.classList.add('in');
+      setTimeout(() => sec.classList.add('fx-done'), 3200);   // after the entrance, hovers respond instantly again
     }), { threshold: .14, rootMargin: '0px 0px -8% 0px' });
     secs.forEach(sec => io.observe(sec));
   }
