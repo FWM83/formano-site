@@ -6,6 +6,95 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   document.querySelectorAll('#modKey, .modk').forEach(k => k.textContent = isMac ? '⌘' : 'Ctrl');
 
+  /* ---------- first-arrival intro: the F flies in and builds itself, becomes the agent, glances around, then the site opens ---------- */
+  function playIntro(done) {
+    if (window.__introOverride) return window.__introOverride(done);   // motion-lab experiments only
+    const root = document.documentElement, el = document.getElementById('loader');
+    if (!el) { root.classList.remove('intro'); return done(); }
+    const P = { stem: [31, 39, 16, 58, 0], tab: [47, 57, 28, 14, 7], arm: [31, 23, 58, 16, 8], eye: [63, 23, 26, 16, 8] };   // x y w h cut
+    const VIS = { stem: [-7, 5, 4.5, 32 / 58, 16, '#EEF0F5'], tab: [-18, -8, 62 / 28, 22 / 14, 11, '#0B0D14'],
+                  arm: [13.5, 31.5, 7 / 58, 11 / 16, 3.5, '#6F8CFF'], eye: [5.5, 31.5, 7 / 26, 11 / 16, 3.5, '#6F8CFF'] };     // tx ty sx sy r colour
+    const FLAT = { stem: '#EEF0F5', tab: '#EEF0F5', arm: '#2F55E0', eye: '#2F55E0' };
+    const FLY = { stem: [-6, 78, -28, 0], tab: [74, 12, 42, 140], arm: [-60, -58, -32, 260] };   // start offset x, y, spin, delay (ms)
+    const path = {}; ['stem', 'tab', 'arm', 'eye'].forEach(k => path[k] = document.getElementById('ld-' + k));
+    const g = document.getElementById('ld-g'), blur = document.getElementById('ldBlur');
+    const cl = v => Math.min(1, Math.max(0, v)), lerp = (a, b, t) => a + (b - a) * t;
+    const outBack = t => { const c = 1.45; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; };
+    const io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const mix = (a, b, t) => 'rgb(' + hex(a).map((v, i) => Math.round(lerp(v, hex(b)[i], t))).join(',') + ')';
+    const quad = (pts, r) => {
+      const n = pts.length, o = [], q = [];
+      for (let i = 0; i < n; i++) {
+        const c = pts[i], p = pts[(i + n - 1) % n], s = pts[(i + 1) % n];
+        const dp = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1, ds = Math.hypot(s[0] - c[0], s[1] - c[1]) || 1, rr = Math.max(0, Math.min(r, dp / 2, ds / 2));
+        q[i] = [c[0] + (p[0] - c[0]) * rr / dp, c[1] + (p[1] - c[1]) * rr / dp]; o[i] = [c[0] + (s[0] - c[0]) * rr / ds, c[1] + (s[1] - c[1]) * rr / ds];
+      }
+      let d = `M${o[0][0].toFixed(2)} ${o[0][1].toFixed(2)}`;
+      for (let i = 1; i <= n; i++) { const k = i % n; d += ` L${q[k][0].toFixed(2)} ${q[k][1].toFixed(2)} Q${pts[k][0].toFixed(2)} ${pts[k][1].toFixed(2)} ${o[k][0].toFixed(2)} ${o[k][1].toFixed(2)}`; }
+      return d + ' Z';
+    };
+    // m: 0 = F, 1 = agent; fly: per-piece [dx, dy, spin, opacity]; look: eye offset; lid: 0 open .. 1 closed
+    function render(m, fly, look, lid) {
+      for (const k of ['stem', 'tab', 'arm', 'eye']) {
+        const [x, y, w, h, cut] = P[k], V = VIS[k];
+        const t = io(cl((m - (k === 'stem' ? 0 : k === 'tab' ? .06 : .11)) / .89));
+        const tx = V[0] * t, ty = V[1] * t, sx = lerp(1, V[2], t), sy = lerp(1, V[3], t), c2 = cut * (1 - t);
+        let pts = [[0, 0], [w, 0], [w - c2, h], [0, h]].map(([px, py]) => [x + tx + px * sx, y + ty + py * sy]);
+        if ((k === 'arm' || k === 'eye') && t > .99) {
+          pts = pts.map(([px, py]) => [px + look[0], py + look[1]]);
+          if (lid > 0) { const top = pts[0][1], H = pts[3][1] - top, hh = H * (1 - .88 * lid), off = (H - hh) * .5 + H * .12 * lid; pts = pts.map(([px, py]) => [px, top + off + (py - top) * hh / H]); }
+        }
+        const f = fly[k];
+        if (f) {
+          const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4, a = f[2] * Math.PI / 180;
+          pts = pts.map(([px, py]) => [cx + (px - cx) * Math.cos(a) - (py - cy) * Math.sin(a) + f[0], cy + (px - cx) * Math.sin(a) + (py - cy) * Math.cos(a) + f[1]]);
+          path[k].setAttribute('opacity', f[3].toFixed(3));
+        }
+        path[k].setAttribute('d', quad(pts, lerp(0, V[4], t)));
+        path[k].setAttribute('fill', mix(FLAT[k], V[5], t));
+      }
+      path.eye.setAttribute('opacity', cl((m - .15) / .35).toFixed(3));
+    }
+    const GLANCES = [[0, 1700], [-6, 1760], [-6, 1990], [6, 2050], [6, 2280], [0, 2330]];   // eye x at time (ms), eased between
+    const lookAt = t => {
+      for (let i = 1; i < GLANCES.length; i++) if (t <= GLANCES[i][1]) {
+        const [a, ta] = GLANCES[i - 1], [b, tb] = GLANCES[i]; return lerp(a, b, io(cl((t - ta) / (tb - ta))));
+      }
+      return 0;
+    };
+    let t0 = 0, finished = false;
+    const finish = () => {
+      if (finished) return; finished = true;
+      el.classList.add('out'); root.classList.remove('intro');
+      done();
+      setTimeout(() => el.remove(), 500);
+    };
+    const skip = () => finish();
+    addEventListener('keydown', skip, { once: true }); el.addEventListener('pointerdown', skip, { once: true });
+    const step = now => {
+      if (finished) return;
+      if (!t0) t0 = now;
+      const t = now - t0;
+      const fly = {};
+      for (const k of ['stem', 'tab', 'arm']) {
+        const [dx, dy, spin, delay] = FLY[k], p = cl((t - delay) / 640), e = outBack(p);
+        fly[k] = [dx * (1 - e), dy * (1 - e), spin * (1 - e), cl(p * 4)];
+      }
+      fly.eye = [fly.arm[0], fly.arm[1], fly.arm[2], 1];
+      const m = cl((t - 980) / 700);                                 // F -> agent
+      const s = m > 0 && m < 1 ? 2.8 * Math.sin(Math.PI * m) : 0;    // liquid melt while it changes shape
+      if (s > .05) { blur.setAttribute('stdDeviation', s.toFixed(2)); g.setAttribute('filter', 'url(#ldgoo)'); } else g.removeAttribute('filter');
+      const pop = t > 880 && t < 1060 ? 1 + .05 * Math.sin(Math.PI * (t - 880) / 180) : 1;   // the click as the F locks together
+      g.setAttribute('transform', `translate(60 60) scale(${pop.toFixed(4)}) translate(-60 -60)`);
+      const lid = t > 2380 && t < 2600 ? Math.sin(Math.PI * (t - 2380) / 220) : 0;            // one blink before it opens
+      render(m, fly, [lookAt(t), 0], lid);
+      if (t >= 2650) return finish();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   /* ---------- the mark ---------- */
   const stage = document.getElementById('stage'), tilt = document.getElementById('tilt'), hero = document.querySelector('.hero');
   const arm = document.getElementById('arm'), tab = document.getElementById('tab'), tabline = document.getElementById('tabline');
@@ -151,8 +240,13 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const goLive = () => { arm.style.background = ''; arm.style.filter = ''; tab.style.filter = ''; stage.classList.add('live'); setForm(form); };
   setForm('mark'); draw();
   if (reduce) goLive();
-  requestAnimationFrame(() => stage.classList.add('shown'));
-  if (!reduce) raf = requestAnimationFrame(loop);
+  const startHero = () => {
+    requestAnimationFrame(() => stage.classList.add('shown'));
+    if (document.documentElement.classList.contains('arrive')) decodeText(document.querySelector('.hero h1'), 1000);
+    if (window.__heroInstant) { mode = 'live'; goLive(); playTour(); return; }   // an intro already handed the finished F over
+    if (!reduce) raf = requestAnimationFrame(loop);
+  };
+  if (document.documentElement.classList.contains('intro')) playIntro(startHero); else startHero();
 
   /* ---------- hero data field ---------- */
   const cv = document.getElementById('field'), cx = cv.getContext('2d');
@@ -213,19 +307,19 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const KIT = {
     claude: ['AI assistants and models', 'Claude', 'My primary model for analysis, writing and planning, configured with tools, connectors, skills and persistent memory.', ['Daily', 'Analysis', 'Tool use']],
     chatgpt: ['AI assistants and models', 'ChatGPT', 'Used alongside Claude; I evaluate models side by side on the same task and pick the stronger one for the job.', ['Model comparison']],
-    gemini: ['AI assistants and models', 'Gemini', "Google's models, part of how I compare models: the same task run across assistants, keeping the result that holds up best.", ['Model comparison']],
+    gemini: ['AI assistants and models', 'Gemini', "Google's models, part of my multi-agent setup alongside Claude, OpenAI and local models, and of side-by-side comparisons on the same task.", ['Multi-agent', 'Model comparison']],
     grok: ['AI assistants and models', 'Grok', "xAI's model, part of the same side-by-side comparisons I run across assistants.", ['Model comparison']],
-    local: ['AI assistants and models', 'Local LLMs', 'Open models running on my own machine, for private work that stays local and as another point of comparison against hosted models.', ['Local', 'Private']],
+    local: ['AI assistants and models', 'Local LLMs', 'Open models running on my own machine, orchestrated alongside Claude, OpenAI and Gemini models through the same shared memory and handoffs, and used for private work that stays local.', ['Local', 'Multi-agent', 'Private']],
     copilot: ['AI assistants and models', 'Microsoft Copilot', 'AI inside the Microsoft 365 tools most firms already run on: Excel, Outlook, Teams and Word.', ['Microsoft 365', 'Enterprise']],
     studio: ['AI assistants and models', 'Copilot Studio', "Microsoft's builder for custom agents. I design agents in it around real audit work, with guardrails and human review.", ['Agents', 'Low-code']],
     cc: ['Building with AI', 'Claude Code', 'My primary environment for agentic development: I scope the work, direct the agent across files and tools, and review and test every change.', ['Daily', 'Agents', 'Review']],
-    codex: ['Building with AI', 'Codex', "OpenAI's coding agent, run alongside Claude Code against a shared knowledge base.", ['Agents', 'Multi-agent']],
+    codex: ['Building with AI', 'Codex', "OpenAI's coding agent, working alongside Claude Code and my other agents from the same shared memory, with handoffs between them.", ['Agents', 'Multi-agent']],
     cursor: ['Building with AI', 'Cursor', 'An AI-first code editor for reading, changing and reviewing code with the model working inside the project.', ['Editor', 'AI-assisted']],
     vs: ['Building with AI', 'Visual Studio', "Microsoft's development environment for working directly in code, debugging and running projects.", ['Editor', 'Debugging']],
     mcp: ['Building with AI', 'MCP servers', 'I configure and connect Model Context Protocol servers so models can act on real systems: mail, calendars, cloud storage, browsers, databases, design tools, project trackers and internal services.', ['Integration', 'Tool use', 'Permissions']],
     api: ['Building with AI', 'REST APIs', 'I integrate model APIs and third-party REST services into scripts and tools, handling authentication, pagination, rate limits and retries.', ['Integration', 'Auth', 'Rate limits']],
     cli: ['Building with AI', 'Command line', 'Much of my work runs from the terminal: PowerShell and Bash, Python scripts, scheduled tasks and agent CLIs, so automation is repeatable rather than manual.', ['PowerShell', 'Bash', 'Python']],
-    obsidian: ['Building with AI', 'Obsidian', 'The shared knowledge base behind my agents: one vault of project notes, decisions and session logs that every agent reads before it starts and updates when it finishes.', ['Agent memory', 'Knowledge base']],
+    obsidian: ['Building with AI', 'Obsidian', 'The shared memory behind my agents: one vault of project notes, decisions and session logs that every agent, frontier or local, reads before it starts and updates when it finishes.', ['Agent memory', 'Knowledge base']],
     gh: ['Building with AI', 'GitHub', 'Version control and deployment through the GitHub CLI, including repositories, Pages hosting and custom domains.', ['Git', 'GitHub CLI', 'Pages']],
     pbi: ['Reporting and analysis', 'Power BI', 'Working proficiency: building dashboards and reports that answer one question per view and highlight the number that matters.', ['Dashboards', 'Working proficiency']],
     tableau: ['Reporting and analysis', 'Tableau', 'Working proficiency: interactive visuals for exploring data and presenting findings.', ['Visualization', 'Working proficiency']],
@@ -365,6 +459,33 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   document.getElementById('openCmd').addEventListener('click', openCmd);
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmd.open ? cmd.close() : openCmd(); } });
 
+  /* ---------- decode: text resolves from code characters, left to right (headings and the hero after the intro) ---------- */
+  function decodeText(el, dur = 800) {
+    const GLYPHS = '01<>/{}[]#=+*$%&ABCDEFGHJKLMNPRSTUVWXYZ';
+    if (!el || reduce || el.dataset.decoded) return;
+    el.dataset.decoded = '1';
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.trim().replace(/\s+/g, ' '));
+    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push(w.currentNode);
+    const orig = nodes.map(n => n.nodeValue), total = orig.reduce((a, s) => a + s.length, 0) || 1;
+    const lag = orig.map(s => [...s].map(() => Math.random() * .12));
+    const t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur); let idx = 0;
+      nodes.forEach((n, i) => {
+        let out = '';
+        for (let j = 0; j < orig[i].length; j++, idx++) {
+          const ch = orig[i][j];
+          out += (ch === ' ' || p >= .1 + .78 * idx / total + lag[i][j]) ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+        }
+        n.nodeValue = out;
+      });
+      if (p < 1) requestAnimationFrame(step); else nodes.forEach((n, i) => n.nodeValue = orig[i]);
+    };
+    requestAnimationFrame(step);
+  }
+  window.__decode = decodeText;
+
   /* ---------- scroll progress, active nav, reveals ---------- */
   const prog = document.getElementById('progress'), navLinks = [...document.querySelectorAll('[data-nav]')];
   const onScroll = () => {
@@ -374,5 +495,15 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   if (reduce || !('IntersectionObserver' in window)) document.querySelectorAll('.reveal').forEach(el => el.classList.add('seen'));
-  else { const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('seen'); io.unobserve(x.target); } }), { threshold: .12 }); document.querySelectorAll('.reveal').forEach(el => io.observe(el)); }
+  else {
+    // stagger the reveals inside each section, and decode each section heading as it arrives
+    document.querySelectorAll('section').forEach(sec => sec.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 5) * 90}ms`; }));
+    const io = new IntersectionObserver(es => es.forEach(x => {
+      if (!x.isIntersecting) return;
+      x.target.classList.add('seen'); io.unobserve(x.target);
+      const h = x.target.matches('h2') ? x.target : x.target.querySelector('h2');
+      if (h && !h.closest('dialog')) decodeText(h, 750);
+    }), { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  }
 })();

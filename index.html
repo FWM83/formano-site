@@ -19,7 +19,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css?v=18eb0cba">
-<script src="/boot.js?v=f1209bd4"></script>
+<script src="/boot.js?v=3a63963b"></script>
 <style>
   :root {
     --ink: #0B0D14; --ink-2: #11141C; --ink-3: #1A1E28; --ink-4: #232836; --line: rgba(238,240,245,.08); --line-2: rgba(238,240,245,.14);
@@ -88,6 +88,13 @@
   .stage.shown { opacity: 1; }
   .stage:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 8px; border-radius: 16px; }
   .tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+  /* first-arrival intro (boot.js adds html.intro; app.js plays it, then removes the overlay) */
+  .loader { display: none; }
+  html.intro .loader { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: var(--ink); transition: opacity .45s var(--ease), transform .45s var(--ease); }
+  html.intro body { overflow: hidden; }
+  .loader svg { width: min(200px, 44vw); height: auto; overflow: visible; }
+  .loader.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  html.intro .stage { visibility: hidden; }
   .pieces { position: absolute; inset: 0; transform-style: preserve-3d; }
   .defs { position: absolute; width: 0; height: 0; }
   .m { position: absolute; transform-origin: 0 0; transform-style: preserve-3d; transition: transform 1s var(--morph); }
@@ -332,8 +339,22 @@
            transition: opacity .2s var(--ease), transform .2s var(--ease); pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  .reveal { transition: opacity .8s var(--ease), transform .8s var(--ease); }
-  .js .reveal:not(.seen) { opacity: 0; transform: translateY(16px); }
+  .reveal { transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); }
+  .js .reveal:not(.seen) { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  /* arrival after the first-visit intro: the hero settles in while the headline decodes */
+  html.arrive nav { animation: arFade 1.1s ease both; }
+  html.arrive .hero .lede, html.arrive .hero .cta, html.arrive .hero .facts { animation: arUp 1.1s var(--ease) both; }
+  html.arrive .hero .lede { animation-delay: .12s; } html.arrive .hero .cta { animation-delay: .22s; } html.arrive .hero .facts { animation-delay: .32s; }
+  @keyframes arUp { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+  @keyframes arFade { from { opacity: 0; } }
+  /* page-to-page transitions (same-site navigation; browsers without support simply load normally) */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vtOut .32s cubic-bezier(.4,0,1,1) both; }
+  ::view-transition-new(root) { animation: vtIn .6s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes vtOut { to { opacity: 0; filter: blur(6px); transform: translateY(-8px); } }
+  @keyframes vtIn { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
   @media (prefers-reduced-motion: reduce) {
     .js .reveal:not(.seen) { opacity: 1; transform: none; }
     .caret, .marquee ul, .pulse { animation: none; }
@@ -371,6 +392,9 @@
 </style>
 </head>
 <body>
+<div class="loader" id="loader" aria-hidden="true">
+  <svg viewBox="0 0 120 120"><defs><filter id="ldgoo" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur id="ldBlur" in="SourceGraphic" stdDeviation="0" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs><g id="ld-g"><path id="ld-stem"/><path id="ld-tab"/><path id="ld-arm"/><path id="ld-eye"/></g></svg>
+</div>
 
 <nav aria-label="Main">
   <div class="wrap">
@@ -445,14 +469,14 @@
       <p class="kicker mono"><svg viewBox="0 0 22 14" aria-hidden="true"><polygon points="0,0 22,0 18,6 0,6" fill="#2F55E0"/><rect y="8" width="10" height="6" fill="#3A4152"/></svg>About</p>
       <h2>AI systems, built to be relied on.</h2>
       <div class="story">
-        <p>Most of my work connects language models to real systems. I orchestrate coding agents, integrate models with APIs and MCP servers, and build command-line tooling and scheduled automation that handle multi-step work end to end.</p>
+        <p>Most of my work connects language models to real systems. I orchestrate agents across frontier and local models, integrate them with APIs and MCP servers, and build command-line tooling and scheduled automation that handle multi-step work end to end.</p>
         <p>My career foundation is assurance. I hold a BS in Finance and a Master of Accountancy, work on audit engagements at Plante Moran, and previously worked in risk advisory at Baker Tilly. Experience with internal controls, evidence and financial reporting informs how I design AI systems: clear inputs, traceable outputs and human review where judgment is required.</p>
       </div>
     </div>
     <aside class="now reveal" aria-label="Focus areas">
       <div class="now-bar mono">Focus areas</div>
       <ul>
-        <li><span class="mono">Agents</span><b>Multi-agent orchestration</b><p>Claude Code and Codex working from shared context, persistent memory and defined handoffs</p></li>
+        <li><span class="mono">Agents</span><b>Multi-agent orchestration</b><p>Agents on Anthropic, OpenAI and Google models, alongside local models, working from one shared memory with live handoffs between them</p></li>
         <li><span class="mono">Integration</span><b>APIs and MCP servers</b><p>Connecting models to mail, calendars, cloud storage, browsers, databases, design and project tools</p></li>
         <li><span class="mono">Automation</span><b>CLIs and scheduled jobs</b><p>Python and PowerShell tooling, GitHub CLI workflows and recurring pipelines</p></li>
         <li><span class="mono">Analysis</span><b>Reporting and BI</b><p>Power BI, Tableau and Excel reporting built on reconciled, traceable data</p></li>
@@ -684,6 +708,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/app.js?v=b8ef18ed" defer></script>
+<script src="/app.js?v=5a357118" defer></script>
 </body>
 </html>
