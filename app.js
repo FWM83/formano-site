@@ -113,8 +113,8 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const CUT = { tab: 'polygon(0 0, 100% 0, 75% 100%, 0 100%)', arm: 'polygon(0 0, 100% 0, 86.207% 100%, 0 100%)', eye: 'polygon(0 0, 100% 0, 69.231% 100%, 0 100%)' };
   const FLAT = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
   const STAGGER = { stem: 0, tab: 60, arm: 110, eye: 110 };
-  const ORDER = ['mark', 'visor', 'bars'];
-  const LABEL = { mark: 'Formano mark. Click to reshape it into an AI agent.', visor: 'The mark as an AI agent. Click to reshape it into a bar chart.', bars: 'The mark as a bar chart. Click to fold it back into the F.' };
+  const ORDER = ['mark', 'visor'];
+  const LABEL = { mark: 'Formano mark. Click to turn it into an AI agent.', visor: 'The mark as an AI agent looking around. Click to fold it back into the F.' };
   let form = 'mark', a = 0, mode = reduce ? 'live' : 'intro', raf = 0, t0 = 0;
   function setForm(f) {
     const prev = form, agent = f === 'visor' || prev === 'visor';
@@ -139,7 +139,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     pieces.eye.style.opacity = f === 'visor' ? 1 : 0;
     stage.setAttribute('aria-label', LABEL[f]);
     if (mode !== 'intro' && prev !== f) liquid();
-    if (mode !== 'intro' && f === 'visor' && prev !== f) { look.glance = performance.now() + 3000; wake(); }
+    if (mode !== 'intro' && f === 'visor' && prev !== f) { look.glance = performance.now() + 2900; wake(); }
   }
   // the agent's eyes follow the cursor inside the visor glass, and glance around on their own when the cursor is still or on touch screens
   const look = { x: 0, y: 0, tx: 0, ty: 0, last: -1e9, glance: 0, raf: 0, seed: Math.random() * 100 };
@@ -203,7 +203,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const stopTour = () => { tour.forEach(clearTimeout); tour = []; };
   const playTour = () => {
     if (reduce) return;
-    [['visor', 1100], ['bars', 4900], ['mark', 7100]].forEach(([f, ms]) => tour.push(setTimeout(() => setForm(f), ms)));
+    [['visor', 1100], ['mark', 7800]].forEach(([f, ms]) => tour.push(setTimeout(() => setForm(f), ms)));
   };
   const reshape = () => { if (mode === 'intro') return; stopTour(); setForm(ORDER[(ORDER.indexOf(form) + 1) % ORDER.length]); };
   stage.addEventListener('click', reshape);
