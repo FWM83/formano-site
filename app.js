@@ -460,28 +460,43 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   document.getElementById('openCmd').addEventListener('click', openCmd);
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmd.open ? cmd.close() : openCmd(); } });
 
-  /* ---------- decode: text resolves from code characters, left to right (headings and the hero after the intro) ---------- */
-  function decodeText(el, dur = 800) {
-    const GLYPHS = '01<>/{}[]#=+*$%&ABCDEFGHJKLMNPRSTUVWXYZ';
+  /* ---------- decode: each letter shows a cycling code character in its own (real) width, then resolves left to right.
+     Letters keep their width throughout, so headings never jitter or re-wrap. ---------- */
+  const GLYPH_SET = '01<>/{}[]#=+*$%&ABCDEFGHJKLMNPRSTUVWXYZ';
+  function splitChars(el) {
+    if (el.dataset.split) return [...el.querySelectorAll('.dc')];
+    el.dataset.split = '1';
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.trim().replace(/\s+/g, ' '));
+    const walk = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.nodeValue.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const w = document.createElement('span'); w.className = 'dw'; w.setAttribute('aria-hidden', 'true');
+          for (const ch of part) { const c = document.createElement('span'); c.className = 'dc'; c.textContent = ch; w.appendChild(c); }
+          frag.appendChild(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR' && n.tagName !== 'svg') walk(n);
+    });
+    walk(el);
+    return [...el.querySelectorAll('.dc')];
+  }
+  function decodeText(el, dur = 900) {
     if (!el || reduce || el.dataset.decoded) return;
     el.dataset.decoded = '1';
-    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.trim().replace(/\s+/g, ' '));
-    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push(w.currentNode);
-    const orig = nodes.map(n => n.nodeValue), total = orig.reduce((a, s) => a + s.length, 0) || 1;
-    const lag = orig.map(s => [...s].map(() => Math.random() * .12));
-    const t0 = performance.now();
+    const cs = splitChars(el), n = cs.length || 1;
+    const at = cs.map((c, i) => .08 + .8 * i / n + Math.random() * .1);
+    cs.forEach(c => { c.classList.add('g'); c.dataset.g = GLYPH_SET[(Math.random() * GLYPH_SET.length) | 0]; });
+    const t0 = performance.now(); let tick = 0;
     const step = now => {
-      const p = Math.min(1, (now - t0) / dur); let idx = 0;
-      nodes.forEach((n, i) => {
-        let out = '';
-        for (let j = 0; j < orig[i].length; j++, idx++) {
-          const ch = orig[i][j];
-          out += (ch === ' ' || p >= .1 + .78 * idx / total + lag[i][j]) ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-        }
-        n.nodeValue = out;
+      const p = Math.min(1, (now - t0) / dur); tick++;
+      cs.forEach((c, i) => {
+        if (p >= at[i]) { if (c.classList.contains('g')) c.classList.remove('g'); }
+        else if (tick % 3 === 0) c.dataset.g = GLYPH_SET[(Math.random() * GLYPH_SET.length) | 0];
       });
-      if (p < 1) requestAnimationFrame(step); else nodes.forEach((n, i) => n.nodeValue = orig[i]);
+      if (p < 1) requestAnimationFrame(step); else cs.forEach(c => c.classList.remove('g'));
     };
     requestAnimationFrame(step);
   }
@@ -495,16 +510,31 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     navLinks.forEach(l => l.classList.toggle('on', l.getAttribute('href') === cur));
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  if (reduce || !('IntersectionObserver' in window)) document.querySelectorAll('.reveal').forEach(el => el.classList.add('seen'));
+  if (reduce || !('IntersectionObserver' in window)) document.querySelectorAll('section').forEach(el => el.classList.add('in', 'fx-done'));
   else {
-    // stagger the reveals inside each section, and decode each section heading as it arrives
-    document.querySelectorAll('section').forEach(sec => sec.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 5) * 90}ms`; }));
+    // each section gets its own entrance; --i sets the stagger order within each group
+    const FX = [
+      ['section .kicker', 'fx-type'],
+      ['#about .story p', 'fx-mask'], ['#about .now', 'fx-panel', 280], ['#about .now li', 'fx-row', 520],
+      ['#work .sub2', 'fx-wipe', 300],
+      ['#toolkit .sub2', 'fx-wipe', 300], ['#toolkit .group h4', 'fx-type', 250], ['#toolkit .tool', 'fx-pop', 350], ['#toolkit .inspector', 'fx-panel', 420],
+      ['#demo .sub2', 'fx-wipe', 300], ['#demo .chip, #demo .ask .tag', 'fx-slide', 350], ['#demo .console', 'fx-boot', 450],
+      ['#experience .sub2', 'fx-wipe', 300], ['#experience .cv-h', 'fx-wipe', 300], ['#experience .cv-row', 'fx-row', 380], ['#experience .cred', 'fx-pop', 500],
+      ['#contact .intro2 .sub2, #contact .intro2 .links2', 'fx-mask', 300], ['#contact #inq', 'fx-panel', 360], ['#contact #inq .fld, #contact #inq .inq-foot', 'fx-rise', 600],
+    ];
+    FX.forEach(([sel, cls, base]) => {
+      const els = [...document.querySelectorAll(sel)];
+      const per = cls === 'fx-pop' ? .4 : 1;   // chips pop as a fast wave
+      els.forEach((el, i) => { el.classList.add(cls); el.style.setProperty('--i', (i * per).toFixed(2)); if (base) el.style.setProperty('--base', base + 'ms'); });
+    });
+    const secs = [...document.querySelectorAll('section.block, section.contact')];
     const io = new IntersectionObserver(es => es.forEach(x => {
       if (!x.isIntersecting) return;
-      x.target.classList.add('seen'); io.unobserve(x.target);
-      const h = x.target.matches('h2') ? x.target : x.target.querySelector('h2');
-      if (h && !h.closest('dialog')) decodeText(h, 750);
-    }), { threshold: .12 });
-    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+      const sec = x.target; io.unobserve(sec);
+      sec.classList.add('in');
+      const h = sec.querySelector('h2'); if (h) decodeText(h, 900);
+      setTimeout(() => sec.classList.add('fx-done'), 2600);   // after the entrance, hovers respond instantly again
+    }), { threshold: .14, rootMargin: '0px 0px -8% 0px' });
+    secs.forEach(sec => io.observe(sec));
   }
 })();
