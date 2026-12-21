@@ -5,80 +5,93 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy notice · Formano</title>
 <meta name="description" content="How formano.ai handles personal information.">
-<meta name="theme-color" content="#05070C">
+<meta name="theme-color" content="#0B0D14">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://formano.ai/privacy.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/fonts/fonts.css?v=18eb0cba">
-<link rel="stylesheet" href="/orbital.css?v=192db3b6">
-<script src="/boot.js?v=bd0f0954"></script>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0B0D14;color:#EEF0F5;font-family:Geist,system-ui,sans-serif;font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:#AFC1FF;text-decoration:none} a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid #5B7CF5;outline-offset:3px;border-radius:4px}
+  nav{border-bottom:1px solid rgba(238,240,245,.08)}
+  .wrap{width:min(760px,100% - 48px);margin:0 auto}
+  nav .wrap{height:64px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px;color:#EEF0F5;font-weight:500} .brand:hover{text-decoration:none}
+  .brand svg{width:26px;height:26px}
+  main{padding:80px 0 96px}
+  .k{font-family:'Geist Mono',monospace;font-size:13px;color:#7A8296}
+  h1{font-size:clamp(34px,5vw,48px);line-height:1.1;letter-spacing:-.03em;font-weight:500;margin:12px 0 8px}
+  .upd{font-family:'Geist Mono',monospace;font-size:13px;color:#7A8296;margin-bottom:40px}
+  h2{font-size:20px;font-weight:500;letter-spacing:-.01em;margin:40px 0 10px}
+  p,li{color:#C9CED8} ul{margin:8px 0 0 20px} li{margin-top:6px} ul+p{margin-top:14px}
+  .note{margin-top:48px;padding:18px 20px;border-radius:12px;background:#11141C;box-shadow:inset 0 0 0 1px rgba(238,240,245,.08);font-size:14.5px;color:#A3A9B8}
+  footer{border-top:1px solid rgba(238,240,245,.08)} footer .wrap{height:64px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#7A8296}
+
+  /* page-to-page transitions: arriving here, the page drops in like a curtain from the top */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vtSink .65s cubic-bezier(.4,0,.2,1) both; }
+  ::view-transition-new(root) { animation: vtCurtain .75s cubic-bezier(.65,0,.25,1) both; }
+  @keyframes vtSink { to { opacity: .25; transform: scale(.97) translateY(12px); } }
+  @keyframes vtCurtain { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+</style>
 </head>
 <body>
-<canvas id="chamber" aria-hidden="true"></canvas>
-<header class="ptop">
-  <a class="brand" href="/" data-back aria-label="formano, home">
-    <picture><source srcset="/logo.png" media="(prefers-reduced-motion: reduce)"><img src="/logo-nav.gif" width="28" height="28" alt=""></picture>
-    <span>formano</span>
-  </a>
-  <a class="back" href="/" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back out of the tower</a>
-</header>
+<nav><div class="wrap">
+  <a class="brand" href="/"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#1A1E28"/><g transform="translate(60 60) scale(.78) translate(-63 -61)"><polygon points="34,40 50,40 50,98 34,98" fill="#EEF0F5"/><polygon points="50,58 78,58 71,72 50,72" fill="#EEF0F5"/><polygon points="34,24 92,24 84,40 34,40" fill="#2F55E0"/></g></svg>formano</a>
+  <a href="/">Back to site</a>
+</div></nav>
+<main><div class="wrap">
+<p class="k">Legal</p>
+<h1>Privacy notice</h1>
+<p class="upd">Last updated December 20, 2026</p>
 
-<div class="wrap3d">
-<main class="doc" id="doc">
-  <div class="inner">
-  <p class="lv mono"><span>Inside the monolith · Chamber</span><span>Legal</span></p>
-  <h1>Privacy notice</h1>
-  <p class="upd mono">Last updated December 20, 2026</p>
+<p>This is the personal website of Matthew Forman, available at formano.ai and formano.si. This notice explains what information is handled when you visit or contact me. In short: the site does not use cookies, analytics or tracking. Personal information is collected only if you choose to send me a message.</p>
 
-  <p class="lead">This is the personal website of Matthew Forman, available at formano.ai and formano.si. This notice explains what information is handled when you visit or contact me. In short: the site does not use cookies, analytics or tracking. Personal information is collected only if you choose to send me a message.</p>
+<h2>Who is responsible</h2>
+<p>Matthew Forman is responsible for this site. Contact: <a href="mailto:matthew@formano.ai">matthew@formano.ai</a>.</p>
 
-  <h2>Who is responsible</h2>
-  <p>Matthew Forman is responsible for this site. Contact: <a href="mailto:matthew@formano.ai">matthew@formano.ai</a>.</p>
+<h2>What this site does not do</h2>
+<ul>
+  <li>No cookies of any kind, and nothing stored in your browser's local storage.</li>
+  <li>No analytics, advertising, tracking pixels or session recording.</li>
+  <li>No accounts or sign-ups. The only form is the contact form, described below.</li>
+  <li>No third-party scripts, fonts or embeds. Every file is served from this site. The only request to another service happens when you send the contact form.</li>
+</ul>
+<p>Because no cookies or tracking are used, there is no cookie banner.</p>
 
-  <h2>What this site does not do</h2>
-  <ul>
-    <li>No cookies of any kind, and nothing stored in your browser's local storage.</li>
-    <li>No analytics, advertising, tracking pixels or session recording.</li>
-    <li>No accounts or sign-ups. The only form is the contact form, described below.</li>
-    <li>No third-party scripts, fonts or embeds. Every file is served from this site. The only request to another service happens when you send the contact form.</li>
-  </ul>
-  <p>Because no cookies or tracking are used, there is no cookie banner.</p>
+<h2>Hosting</h2>
+<p>The site is hosted on GitHub Pages, operated by GitHub, Inc. Like most web hosts, GitHub may automatically log technical information such as your IP address when you request a page, to keep the service secure and running. I do not receive or use these logs. See GitHub's <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">General Privacy Statement</a> and its <a href="https://docs.github.com/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub Pages data collection</a> details. formano.si redirects to formano.ai and is hosted the same way.</p>
 
-  <h2>Hosting</h2>
-  <p>The site is hosted on GitHub Pages, operated by GitHub, Inc. Like most web hosts, GitHub may automatically log technical information such as your IP address when you request a page, to keep the service secure and running. I do not receive or use these logs. See GitHub's <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">General Privacy Statement</a> and its <a href="https://docs.github.com/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub Pages data collection</a> details. formano.si redirects to formano.ai and is hosted the same way.</p>
+<h2 id="contact-form">If you use the contact form</h2>
+<p>The contact form asks for your name, email address, an optional phone number, a subject and your message. When you press Send, these are sent to a small contact service I operate on Cloudflare Workers (Cloudflare, Inc.), which processes them on my behalf and may store them in the United States or other countries where Cloudflare operates. I receive a copy by email in my Proton Mail inbox, delivered through Resend (Resend, Inc.), an email delivery service.</p>
+<ul>
+  <li>Purpose: only to read and reply to your message. Sending it is your choice; you can email me directly instead.</li>
+  <li>Retention: the contact service deletes each message automatically after 180 days. I keep the email copy only as long as it is useful for our conversation, and I will delete both on request.</li>
+  <li>Your IP address is not stored. To prevent abuse, a one-way, salted fingerprint of it is kept for one hour and then deleted.</li>
+  <li>I do not sell your information, share it for marketing or add you to any list.</li>
+</ul>
+<p>See Cloudflare's <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a> and Resend's <a href="https://resend.com/legal/privacy-policy">privacy policy</a>.</p>
 
-  <h2 id="contact-form">If you use the contact form</h2>
-  <p>The contact form asks for your name, email address, an optional phone number, a subject and your message. When you press Send, these are sent to a small contact service I operate on Cloudflare Workers (Cloudflare, Inc.), which processes them on my behalf and may store them in the United States or other countries where Cloudflare operates. I receive a copy by email in my Proton Mail inbox, delivered through Resend (Resend, Inc.), an email delivery service.</p>
-  <ul>
-    <li>Purpose: only to read and reply to your message. Sending it is your choice; you can email me directly instead.</li>
-    <li>Retention: the contact service deletes each message automatically after 180 days. I keep the email copy only as long as it is useful for our conversation, and I will delete both on request.</li>
-    <li>Your IP address is not stored. To prevent abuse, a one-way, salted fingerprint of it is kept for one hour and then deleted.</li>
-    <li>I do not sell your information, share it for marketing or add you to any list.</li>
-  </ul>
-  <p>See Cloudflare's <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a> and Resend's <a href="https://resend.com/legal/privacy-policy">privacy policy</a>.</p>
+<h2>If you email me</h2>
+<p>If you write to an address on this site, I receive your email address, name and anything you include in your message. My email is provided by Proton Mail. I use this information only to read and reply to you. I do not sell it, share it for marketing or add you to any list. I keep correspondence only as long as it is useful for the conversation, and I will delete it on request.</p>
 
-  <h2>If you email me</h2>
-  <p>If you write to an address on this site, I receive your email address, name and anything you include in your message. My email is provided by Proton Mail. I use this information only to read and reply to you. I do not sell it, share it for marketing or add you to any list. I keep correspondence only as long as it is useful for the conversation, and I will delete it on request.</p>
+<h2>Site features</h2>
+<p>The "Copy email" button writes my email address to your clipboard only when you click it. The interactive demo runs entirely in your browser with scripted sample data; nothing you click is sent anywhere.</p>
 
-  <h2>Site features</h2>
-  <p>The "Copy email" button writes my email address to your clipboard only when you click it. The interactive demo runs entirely in your browser with scripted sample data; nothing you click is sent anywhere.</p>
+<h2>Your choices and rights</h2>
+<p>Depending on where you live, including under the EU and UK GDPR and US state privacy laws, you may have rights to access, correct or delete personal information I hold about you, or to object to its use. To make a request, email <a href="mailto:matthew@formano.ai">matthew@formano.ai</a>. You may also complain to your local data protection authority.</p>
 
-  <h2>Your choices and rights</h2>
-  <p>Depending on where you live, including under the EU and UK GDPR and US state privacy laws, you may have rights to access, correct or delete personal information I hold about you, or to object to its use. To make a request, email <a href="mailto:matthew@formano.ai">matthew@formano.ai</a>. You may also complain to your local data protection authority.</p>
+<h2>Children</h2>
+<p>This site is not directed to children under 16, and I do not knowingly collect their information.</p>
 
-  <h2>Children</h2>
-  <p>This site is not directed to children under 16, and I do not knowingly collect their information.</p>
-
-  <h2>Changes</h2>
-  <p>If this notice changes, the date at the top will be updated.</p>
-  </div>
-</main>
-</div>
-<footer class="pfoot"><span>© 2026 Matthew Forman · Formano</span><span class="mono"><a href="/privacy.html" data-door>Privacy</a> · <a href="/terms.html" data-door>Terms</a></span></footer>
-<div class="whiteout" aria-hidden="true"></div>
-<script src="/doc.js?v=a6aef557"></script>
+<h2>Changes</h2>
+<p>If this notice changes, the date at the top will be updated.</p>
+</div></main>
+<footer><div class="wrap"><span>© 2026 Matthew Forman</span><span><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span></div></footer>
+<script src="/pages.js?v=315b2c08" defer></script>
 </body>
 </html>
