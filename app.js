@@ -251,34 +251,40 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
   const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 1800); };
   const copyMail = async () => { try { await navigator.clipboard.writeText('matthew@formano.ai'); toast('Email copied'); } catch { location.href = 'mailto:matthew@formano.ai'; } };
   document.getElementById('copyMail').addEventListener('click', copyMail);
-  // contact form: validated here and again by the contact endpoint (a Cloudflare Worker), which stores it and emails Matthew
-  const inq = document.getElementById('inq');
-  if (inq) {
-    const shownAt = performance.now(), status = inq.querySelector('.inq-status'), btn = inq.querySelector('button[type=submit]');
-    const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,24}$/i, PHONE = /^[+()\d\s.\-]{7,25}$/;
+  // contact form: one setup for the form at the bottom and its copy in the pop-up. Checked here and again by the
+  // contact endpoint (a Cloudflare Worker), which stores the inquiry and emails Matthew
+  const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,24}$/i, PHONE_RE = /^[+()\d\s.\-]{7,25}$/;
+  const FIELDS = ['name', 'email', 'phone', 'subject', 'message'];
+  function setupForm(form) {
+    const shownAt = performance.now(), status = form.querySelector('.inq-status'), btn = form.querySelector('button[type=submit]');
     const setErr = (name, msg) => {
-      const f = inq.querySelector(`.err[data-for="${name}"]`); if (!f) return;
+      const f = form.querySelector(`.err[data-for="${name}"]`); if (!f) return;
       f.textContent = msg || ''; f.parentElement.classList.toggle('bad', !!msg);
       f.parentElement.querySelector('input,textarea').setAttribute('aria-invalid', msg ? 'true' : 'false');
     };
     const check = v => {
       const e = {};
       if (v.name.length < 2) e.name = 'Please enter your name.';
-      if (!EMAIL.test(v.email)) e.email = 'Please enter a valid email address.';
-      if (v.phone && !PHONE.test(v.phone)) e.phone = 'Please enter a valid phone number, or leave it blank.';
-      if (v.message.length < 10) e.message = 'Please add a short message (at least 10 characters).';
+      if (!EMAIL_RE.test(v.email)) e.email = 'Please enter a valid email address.';
+      if (v.phone && !PHONE_RE.test(v.phone)) e.phone = 'Please enter a valid phone number, or leave it blank.';
+      if (v.subject.length < 3) e.subject = 'Please add a short subject.';
+      if (v.message.length < 10) e.message = 'Please describe your inquiry (at least 10 characters).';
       return e;
     };
-    inq.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', () => setErr(el.name, '')));
-    inq.addEventListener('submit', async ev => {
+    form.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', () => setErr(el.name, '')));
+    form.reset = (() => { const base = HTMLFormElement.prototype.reset; return function () {
+      base.call(form); FIELDS.forEach(k => setErr(k, '')); status.className = 'inq-status'; status.textContent = '';
+      form.querySelector('.inq-body').hidden = false; form.querySelector('.inq-done').hidden = true; btn.disabled = false; btn.textContent = 'Send message';
+    }; })();
+    form.addEventListener('submit', async ev => {
       ev.preventDefault();
-      const fd = new FormData(inq), v = {};
-      for (const k of ['name', 'email', 'phone', 'message', 'website']) v[k] = String(fd.get(k) || '').trim();
+      const fd = new FormData(form), v = {};
+      for (const k of [...FIELDS, 'website']) v[k] = String(fd.get(k) || '').trim();
       const errs = check(v);
-      ['name', 'email', 'phone', 'message'].forEach(k => setErr(k, errs[k]));
+      FIELDS.forEach(k => setErr(k, errs[k]));
       status.className = 'inq-status'; status.textContent = '';
-      if (Object.keys(errs).length) { inq.querySelector(`[name="${Object.keys(errs)[0]}"]`).focus(); return; }
-      const endpoint = inq.dataset.endpoint;
+      if (Object.keys(errs).length) { form.querySelector(`[name="${Object.keys(errs)[0]}"]`).focus(); return; }
+      const endpoint = form.dataset.endpoint;
       const fail = msg => { status.className = 'inq-status bad'; status.textContent = msg; btn.disabled = false; btn.textContent = 'Send message'; };
       if (!endpoint) return fail('The form is not connected yet. Please email matthew@formano.ai.');
       btn.disabled = true; btn.textContent = 'Sending…';
@@ -287,21 +293,44 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
           body: JSON.stringify({ ...v, elapsed: Math.round(performance.now() - shownAt) }) });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.ok) {
-          inq.querySelector('[data-name]').textContent = v.name ? ', ' + v.name.split(/\s+/)[0] : '';
-          inq.querySelector('[data-email]').textContent = v.email;
-          inq.querySelector('.inq-body').hidden = true;
-          const done = inq.querySelector('.inq-done'); done.hidden = false; done.focus();
+          form.querySelector('[data-name]').textContent = v.name ? ', ' + v.name.split(/\s+/)[0] : '';
+          form.querySelector('[data-email]').textContent = v.email;
+          form.querySelector('.inq-body').hidden = true;
+          const done = form.querySelector('.inq-done'); done.hidden = false; done.focus();
+          form.dataset.sent = '1';
           return;
         }
         if (r.status === 422 && j.fields) { Object.entries(j.fields).forEach(([k, m]) => setErr(k, m)); btn.disabled = false; btn.textContent = 'Send message'; return; }
         fail(j.message || 'Something went wrong. Please try again, or email matthew@formano.ai.');
       } catch { fail('Could not reach the server. Please try again, or email matthew@formano.ai.'); }
     });
-    // Contact buttons scroll to the form and put the cursor in the first field
-    document.querySelectorAll('[data-contact]').forEach(a => a.addEventListener('click', e => {
-      e.preventDefault(); document.getElementById('contact').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-      setTimeout(() => inq.querySelector('[name=name]').focus({ preventScroll: true }), reduce ? 0 : 600);
-    }));
+  }
+  const inq = document.getElementById('inq'), modal = document.getElementById('cmodal');
+  if (inq) {
+    setupForm(inq);
+    // the pop-up gets an identical copy of the form, opened from the Contact buttons
+    if (modal && modal.showModal) {
+      const copy = inq.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      modal.querySelector('.cm-body').appendChild(copy);
+      setupForm(copy);
+      const done = copy.querySelector('.inq-done');
+      done.insertAdjacentHTML('beforeend', '<div><button class="btn ghost sm" type="button" data-close>Close</button></div>');
+      let opener = null;
+      const open = () => { opener = document.activeElement; if (copy.dataset.sent) { copy.reset(); delete copy.dataset.sent; } modal.showModal(); setTimeout(() => copy.querySelector('[name=name]').focus(), 30); };
+      const close = () => modal.close();
+      modal.addEventListener('close', () => { if (opener && opener.focus) opener.focus(); });
+      modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) close(); });
+      document.querySelectorAll('[data-contact]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(); }));
+      window.openContact = open;
+    } else {
+      // very old browsers without <dialog>: scroll to the form at the bottom instead
+      document.querySelectorAll('[data-contact]').forEach(a => a.addEventListener('click', e => {
+        e.preventDefault(); document.getElementById('contact').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+        setTimeout(() => inq.querySelector('[name=name]').focus({ preventScroll: true }), reduce ? 0 : 600);
+      }));
+    }
   }
   // email links: always copy the address too, so something useful happens even when no mail app is set up
   document.querySelectorAll('a[href^="mailto:"]').forEach(a => a.addEventListener('click', () => {
@@ -316,7 +345,7 @@ if (window.top !== window.self) { window.top.location = window.location.href; }
     ['Go to about', 'go', go('about'), 'Section'], ['Go to projects', 'go', go('work'), 'Section'], ['Go to the interactive demo', 'go', go('demo'), 'Section'],
     ['Go to résumé', 'go', go('experience'), 'Section'], ['Go to toolkit', 'go', go('toolkit'), 'Section'], ['Go to contact', 'go', go('contact'), 'Section'],
     ['Reshape the mark', 'shape', () => { go('top')(); setTimeout(() => { if (mode === 'live') setForm(ORDER[(ORDER.indexOf(form) + 1) % ORDER.length]); }, 400); }, 'Action'],
-    ['Copy email address', 'copy', copyMail, 'Action'], ['Email Matthew', 'mail', () => { location.href = 'mailto:matthew@formano.ai'; }, 'Action'],
+    ['Open contact form', 'mail', () => { cmd.close(); window.openContact ? window.openContact() : go('contact')(); }, 'Action'], ['Copy email address', 'copy', copyMail, 'Action'], ['Email Matthew', 'mail', () => { location.href = 'mailto:matthew@formano.ai'; }, 'Action'],
   ];
   let shown = CMDS, sel = 0;
   function renderCmds() {

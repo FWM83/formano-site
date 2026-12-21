@@ -269,6 +269,19 @@
   .contact .sub2 { color: var(--text-2); font-size: 17px; line-height: 1.6; margin: 0; }
   .inq { flex: 1 1 460px; max-width: 600px; background: var(--ink-2); border-radius: 20px; padding: 28px; box-shadow: inset 0 0 0 1px var(--line); position: relative; }
   .inq [hidden] { display: none !important; }
+  .cmodal { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 20px; color: var(--paper);
+    background: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2), 0 40px 120px rgba(0,0,0,.6); overflow: auto; }
+  .cmodal::backdrop { background: rgba(5,6,10,.66); backdrop-filter: blur(6px); }
+  .cmodal[open] { animation: cmIn .22s var(--ease); }
+  @keyframes cmIn { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+  .cm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 28px 0; }
+  .cm-head h2 { margin: 6px 0 0; font-size: 28px; letter-spacing: -0.02em; font-weight: 500; }
+  .cm-head .kicker { margin: 0; }
+  .cm-x { width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--ink-3); color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--line); transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .cm-x:hover { background: var(--ink-4); color: var(--paper); }
+  .cm-x svg { width: 18px; height: 18px; }
+  .cmodal .inq { max-width: none; background: none; box-shadow: none; padding: 20px 28px 28px; }
   .inq-body { display: flex; flex-direction: column; gap: 16px; }
   .inq .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .fld { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-2); }
@@ -326,6 +339,7 @@
     .caret, .marquee ul, .pulse { animation: none; }
     .stage, .m, .reveal, .stage.live .stem, .stage.live .tab, .stage.live .arm, .stage.live .eye { transition: none; }
     .tilt, .tilt * { animation: none !important; }
+    .cmodal[open] { animation: none; }
     dialog.cmd[open] { animation: none; }
   }
 
@@ -349,6 +363,8 @@
     .contact { padding: 104px 0; }
     .contact .links2 { align-items: flex-start; }
     .inq { padding: 20px; }
+    .cm-head { padding: 20px 20px 0; }
+    .cmodal .inq { padding: 16px 20px 20px; }
     .inq .f2 { grid-template-columns: 1fr; }
     .contact .ghostmark { display: none; }
   }
@@ -624,7 +640,8 @@
           <label class="fld"><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="200" spellcheck="false"><small class="err" data-for="email"></small></label>
         </div>
         <label class="fld"><span>Phone <em>optional</em></span><input name="phone" type="tel" autocomplete="tel" maxlength="25"><small class="err" data-for="phone"></small></label>
-        <label class="fld"><span>Message</span><textarea name="message" rows="5" required maxlength="4000" placeholder="What would you like to talk about?"></textarea><small class="err" data-for="message"></small></label>
+        <label class="fld"><span>Subject</span><input name="subject" required maxlength="150" placeholder="What is this about?"><small class="err" data-for="subject"></small></label>
+        <label class="fld"><span>Message</span><textarea name="message" rows="5" required maxlength="4000" placeholder="Share the details of your inquiry"></textarea><small class="err" data-for="message"></small></label>
         <label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <div class="inq-foot">
           <p class="fine">Used only to reply to you. See the <a href="/privacy.html#contact-form">privacy notice</a>.</p>
@@ -640,6 +657,14 @@
     </form>
   </div>
 </section>
+
+<dialog class="cmodal" id="cmodal" aria-labelledby="cmodal-h">
+  <div class="cm-head">
+    <div><p class="kicker mono">Contact</p><h2 id="cmodal-h">Get in touch.</h2></div>
+    <button class="cm-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="cm-body"></div>
+</dialog>
 
 <footer>
   <div class="wrap">
@@ -659,6 +684,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/app.js?v=72f0f6c4" defer></script>
+<script src="/app.js?v=b8ef18ed" defer></script>
 </body>
 </html>
